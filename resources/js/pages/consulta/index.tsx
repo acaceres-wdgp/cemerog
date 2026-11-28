@@ -221,7 +221,9 @@ export default function ConsultaIndex({
             {activeTurn && !patientLoaded ? (
                 <LoadingCard>Cargando historial…</LoadingCard>
             ) : (
-                <HistorialPanel historial={displayedHistorial} />
+                <HistorialPanel
+                    historial={activeTurn ? displayedHistorial : []}
+                />
             )}
         </div>
     );

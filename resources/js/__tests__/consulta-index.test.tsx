@@ -731,6 +731,20 @@ describe('ConsultaIndex – data of the active patient', () => {
         expect(screen.getByText('Cargando historial…')).toBeTruthy();
     });
 
+    it('shows no history when there is no patient on screen', () => {
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[]}
+                historial={[makeHistorial()]}
+                historial_patient={makePatientData(5)}
+            />,
+        );
+        expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+        expect(screen.queryByText('Dolor de cabeza')).toBeNull();
+    });
+
     it('never shows the charges of another patient', () => {
         render(
             <ConsultaIndex
