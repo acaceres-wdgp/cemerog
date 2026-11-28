@@ -129,3 +129,15 @@ test('the turn_id migration on emergencies can be rolled back', function () {
     $this->artisan('migrate', ['--path' => $path, '--force' => true])->assertSuccessful();
     expect(Schema::hasColumn('emergencies', 'turn_id'))->toBeTrue();
 });
+
+test('a patient still waiting is not sent to emergency from consulta', function () {
+    $turn = turnInConsulta($this->doctor, $this->patient);
+    $turn->update(['status' => 'espera']);
+
+    $this->actingAs($this->medico)
+        ->post("/consulta/turnos/{$turn->id}/emergencia", ['cubicle_id' => $this->cub2->id, 'reason' => 'Dolor torácico'])
+        ->assertForbidden();
+
+    expect(Emergency::count())->toBe(0)
+        ->and($turn->fresh()->status)->toBe('espera');
+});

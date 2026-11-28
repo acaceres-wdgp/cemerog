@@ -90,13 +90,12 @@ class Turn extends Model
     }
 
     /**
-     * Returns true when the turn is from today AND in an open status (espera or en_consulta).
-     * Used by ConsultaController::alta() and StoreConsultationRequest.
+     * Only the patient in consultation today is attended: notes, prescriptions,
+     * studies, antecedents, discharge, emergency and admission need it.
      */
-    public function isOpenToday(): bool
+    public function isInConsultationToday(): bool
     {
-        return $this->arrived_at->isToday()
-            && in_array($this->status, ['espera', 'en_consulta'], true);
+        return $this->arrived_at->isToday() && $this->status === 'en_consulta';
     }
 
     /**

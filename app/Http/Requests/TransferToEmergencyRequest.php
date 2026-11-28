@@ -6,7 +6,7 @@ use App\Models\Turn;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** «Pasar a emergencia»: only the doctor of the turn, while it is open today */
+/** «Pasar a emergencia»: only the doctor of the turn, while the patient is in consultation */
 class TransferToEmergencyRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,7 +18,7 @@ class TransferToEmergencyRequest extends FormRequest
 
         return $user->doctor !== null && $turn !== null
             && $turn->doctor_id === $user->doctor->id
-            && $turn->isOpenToday();
+            && $turn->isInConsultationToday();
     }
 
     /** @return array<string, mixed> */

@@ -51,6 +51,8 @@ class InternamientoController extends Controller
         if ($emergency !== null && $emergency->patient_id !== $patient->id || $turn !== null && $turn->patient_id !== $patient->id) {
             throw ValidationException::withMessages(['patient_id' => 'La atención no corresponde a este paciente.']);
         }
+        // From Consulta only the patient in consultation is admitted
+        abort_if($turn !== null && ! $turn->isInConsultationToday(), 403);
 
         /** @var array<string, mixed>|null $surgery */
         $surgery = $request->validated('surgery');

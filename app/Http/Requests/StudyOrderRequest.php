@@ -19,8 +19,10 @@ class StudyOrderRequest extends FormRequest
         $turn = $this->route('turn');
         $emergency = $this->route('emergency');
 
+        // From Consulta: only the doctor of the turn, while the patient is in consultation
         if ($turn instanceof Turn) {
-            return $user->doctor !== null && $turn->doctor_id === $user->doctor->id;
+            return $user->doctor !== null && $turn->doctor_id === $user->doctor->id
+                && $turn->isInConsultationToday();
         }
 
         if ($this->route('admission') instanceof Admission) {

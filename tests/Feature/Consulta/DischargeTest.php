@@ -198,3 +198,17 @@ test('PATCH /consulta/turnos/{turn}/alta returns 405 (route removed)', function 
         ->patch("/consulta/turnos/{$this->turn->id}/alta")
         ->assertStatus(405);
 });
+
+test('a patient still waiting is not discharged', function () {
+    $this->turn->update(['status' => 'espera']);
+
+    $this->actingAs($this->user)
+        ->postJson("/consulta/turnos/{$this->turn->id}/alta", [
+            'type' => 'recuperado',
+            'discharge_diagnosis' => 'Gripe estacional resuelta',
+        ])
+        ->assertForbidden();
+
+    expect($this->turn->fresh()->status)->toBe('espera')
+        ->and(Discharge::count())->toBe(0);
+});

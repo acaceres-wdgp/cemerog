@@ -185,7 +185,7 @@ class ConsultaController extends Controller
             ]);
         }
 
-        if (! $turn->isOpenToday()) {
+        if (! $turn->isInConsultationToday()) {
             abort(403);
         }
 
@@ -277,7 +277,7 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Abort 403 unless the authenticated user's doctor has an open turn today for the patient.
+     * Abort 403 unless the patient is in consultation today with the authenticated user's doctor.
      */
     private function authorizePatientTurnOwnership(Patient $patient): void
     {
@@ -291,7 +291,7 @@ class ConsultaController extends Controller
         $hasTurn = Turn::where('doctor_id', $user->doctor->id)
             ->where('patient_id', $patient->id)
             ->whereDate('arrived_at', today())
-            ->whereIn('status', ['espera', 'en_consulta'])
+            ->where('status', 'en_consulta')
             ->exists();
 
         if (! $hasTurn) {

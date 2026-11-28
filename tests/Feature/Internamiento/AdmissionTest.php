@@ -253,3 +253,14 @@ test('nurses and doctors discharge; the discharge happens once', function () {
 
     expect(Discharge::where('admission_id', $admission->id)->value('doctor_id'))->toBe($this->doctor->id);
 });
+
+test('from consulta: a patient still waiting is not admitted', function () {
+    $turn = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'status' => 'espera', 'arrived_at' => now()]);
+
+    $this->actingAs($this->medico)
+        ->post('/internamiento/ingresos', admitPayload(['turn_id' => $turn->id]))
+        ->assertForbidden();
+
+    expect(Admission::count())->toBe(0)
+        ->and($turn->fresh()->status)->toBe('espera');
+});

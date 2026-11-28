@@ -569,3 +569,25 @@ test('saving twice (create then update) leaves one prescription with new items',
     expect(Prescription::where('turn_id', $turn->id)->first()->general_instructions)->toBe('Actualizado.');
     expect(Prescription::where('turn_id', $turn->id)->first()->items->first()->medication)->toBe('Metronidazol 500mg');
 });
+
+// ─── Only the patient in consultation is attended ─────────────────────────────
+
+test('no note is saved for a patient still waiting', function () {
+    $turn = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'status' => 'espera']);
+
+    $this->actingAs($this->user)
+        ->post('/consulta', ['turn_id' => $turn->id, 'motivo_consulta' => 'Fiebre'])
+        ->assertForbidden();
+
+    expect(Consultation::count())->toBe(0);
+});
+
+test('the antecedents of a patient still waiting are not edited', function () {
+    Turn::factory()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'status' => 'espera']);
+
+    $this->actingAs($this->user)
+        ->patch("/consulta/antecedentes/{$this->patient->id}", ['personales' => 'HTA'])
+        ->assertForbidden();
+
+    expect(PatientAntecedent::count())->toBe(0);
+});
