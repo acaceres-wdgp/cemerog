@@ -104,8 +104,10 @@ class TurnosController extends Controller
     }
 
     /**
-     * Advance the next waiting turn (lowest turn_order) for the authenticated
-     * doctor's queue to "en_consulta". Only available to users with a linked doctor.
+     * Advance a waiting turn of the authenticated doctor's queue to "en_consulta":
+     * the one the doctor picks (`turn_id`, any order; the rest keep their place)
+     * or else the next one (lowest turn_order). Only available to users with a
+     * linked doctor.
      */
     public function callNext(Request $request): RedirectResponse|JsonResponse
     {
@@ -125,10 +127,22 @@ class TurnosController extends Controller
             ]);
         }
 
-        $next = Turn::nextWaitingFor($doctorId);
+        if ($request->filled('turn_id')) {
+            $next = Turn::where('id', $request->integer('turn_id'))
+                ->where('doctor_id', $doctorId)
+                ->where('status', 'espera')
+                ->whereDate('arrived_at', today())
+                ->first();
 
-        if ($next === null) {
-            return back()->withErrors(['queue' => 'No hay pacientes en espera.']);
+            if ($next === null) {
+                return back()->withErrors(['queue' => 'Ese paciente ya no está en espera en tu cola.']);
+            }
+        } else {
+            $next = Turn::nextWaitingFor($doctorId);
+
+            if ($next === null) {
+                return back()->withErrors(['queue' => 'No hay pacientes en espera.']);
+            }
         }
 
         $next->update(['status' => 'en_consulta']);

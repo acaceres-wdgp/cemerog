@@ -214,7 +214,7 @@ describe('ConsultaIndex – queue', () => {
         ).toBeEnabled();
     });
 
-    it('with nobody in consultation, the next patient is called from the queue', () => {
+    it('with nobody in consultation, the doctor calls the patient picked in the queue', () => {
         render(
             <ConsultaIndex
                 can_attend={true}
@@ -223,30 +223,13 @@ describe('ConsultaIndex – queue', () => {
             />,
         );
         fireEvent.click(screen.getAllByText('☰ Ver cola de turnos')[0]);
-        fireEvent.click(
-            screen.getByRole('button', { name: /^T-02 Carlos Pérez/ }),
-        );
+        const ana = screen.getByRole('button', { name: /^T-03\s*Ana Ruiz/ });
+        expect(ana).toBeEnabled();
+        fireEvent.click(ana);
         expect(mockRouterPost).toHaveBeenCalledWith(
             '/turnos/llamar-siguiente',
-            {},
+            { turn_id: 3 },
             expect.objectContaining({ preserveScroll: true }),
-        );
-    });
-
-    it('only the next patient of the queue can be called', () => {
-        render(
-            <ConsultaIndex
-                can_attend={true}
-                turns_en_consulta={[]}
-                turns_en_espera={[carlosTurn, anaTurn]}
-            />,
-        );
-        fireEvent.click(screen.getAllByText('☰ Ver cola de turnos')[0]);
-        const ana = screen.getByRole('button', { name: /Ana Ruiz/ });
-        expect(ana).toBeDisabled();
-        expect(ana).toHaveAttribute(
-            'title',
-            'Solo puedes llamar al siguiente de la cola (T-02)',
         );
     });
 

@@ -9,34 +9,28 @@ const turnLabel = (t: TurnItem) =>
 
 /**
  * The doctor attends one patient at a time: the patient in consultation can be
- * opened, and only when the attention ends is the next one of the queue called.
+ * opened, and once the attention ends the doctor calls any waiting patient,
+ * whatever their order; the rest keep their place in the queue.
  */
 export default function QueueSelector({
     turnsEspera,
     turnsConsulta,
     activeTurnId,
     onSelect,
-    onCallNext,
+    onCall,
 }: {
     turnsEspera: TurnItem[];
     turnsConsulta: TurnItem[];
     activeTurnId: number | null;
     onSelect: (turn: TurnItem) => void;
-    onCallNext: () => void;
+    onCall: (turn: TurnItem) => void;
 }) {
     const inConsultation = turnsConsulta[0] ?? null;
-    const next = turnsEspera[0] ?? null;
 
-    // Why a waiting turn cannot be called, or null when it is the next one
-    const blockedReason = (t: TurnItem): string | null => {
-        if (inConsultation) {
-            return `Termina la atención de ${turnLabel(inConsultation)} (alta, emergencia o ingreso) para llamar al siguiente`;
-        }
-        if (next && t.id !== next.id) {
-            return `Solo puedes llamar al siguiente de la cola (${turnLabel(next)})`;
-        }
-        return null;
-    };
+    // Why a waiting turn cannot be called, or null when it can
+    const blockedReason = inConsultation
+        ? `Termina la atención de ${turnLabel(inConsultation)} (alta, emergencia o ingreso) para llamar al siguiente`
+        : null;
 
     const all = [...turnsConsulta, ...turnsEspera];
     if (all.length === 0) {
@@ -51,12 +45,12 @@ export default function QueueSelector({
         <div className="flex flex-col">
             {all.map((t) => {
                 const waiting = t.status !== 'en_consulta';
-                const reason = waiting ? blockedReason(t) : null;
+                const reason = waiting ? blockedReason : null;
                 return (
                     <button
                         key={t.id}
                         type="button"
-                        onClick={() => (waiting ? onCallNext() : onSelect(t))}
+                        onClick={() => (waiting ? onCall(t) : onSelect(t))}
                         disabled={reason !== null}
                         title={reason ?? undefined}
                         className={cn(

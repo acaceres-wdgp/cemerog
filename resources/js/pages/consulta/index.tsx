@@ -26,11 +26,14 @@ const PATIENT_PROPS = [
 const turnLabel = (t: TurnItem) =>
     `T-${String(t.turn_number).padStart(2, '0')}`;
 
-/** «Llamar siguiente»: the server takes the first waiting turn of the doctor */
-function callNextPatient() {
+/**
+ * «Llamar siguiente»: the server takes the turn the doctor picked or, without
+ * one, the first waiting turn of the doctor
+ */
+function callPatient(turnId?: number) {
     router.post(
         '/turnos/llamar-siguiente',
-        {},
+        turnId === undefined ? {} : { turn_id: turnId },
         {
             preserveScroll: true,
             onError: (errors: Record<string, string>) => {
@@ -166,8 +169,8 @@ export default function ConsultaIndex({
                             setActiveTurn(t);
                             setShowQueue(false);
                         }}
-                        onCallNext={() => {
-                            callNextPatient();
+                        onCall={(t) => {
+                            callPatient(t.id);
                             setShowQueue(false);
                         }}
                     />
@@ -241,7 +244,7 @@ export default function ConsultaIndex({
                         {nextWaiting && (
                             <button
                                 type="button"
-                                onClick={callNextPatient}
+                                onClick={() => callPatient()}
                                 className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border-0 bg-primary px-4 font-sans text-sm font-medium text-white"
                             >
                                 Llamar a {turnLabel(nextWaiting)} ·{' '}
