@@ -264,3 +264,13 @@ test('from consulta: a patient still waiting is not admitted', function () {
     expect(Admission::count())->toBe(0)
         ->and($turn->fresh()->status)->toBe('espera');
 });
+
+test('a doctor with a patient in consultation does not admit another directly', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 8, 'arrived_at' => now()]);
+
+    $this->actingAs($this->medico)
+        ->post('/internamiento/ingresos', admitPayload())
+        ->assertSessionHasErrors(['doctor_id' => 'Tienes a T-08 en consulta. Termina esa atención (alta, emergencia o ingreso) antes de empezar otra.']);
+
+    expect(Admission::count())->toBe(0);
+});

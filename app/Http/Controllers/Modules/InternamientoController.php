@@ -16,6 +16,7 @@ use App\Models\Turn;
 use App\Models\User;
 use App\Support\AdmissionPresenter;
 use App\Support\ClinicTime;
+use App\Support\OneAttentionAtATime;
 use App\Support\Toast;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -51,8 +52,12 @@ class InternamientoController extends Controller
         if ($emergency !== null && $emergency->patient_id !== $patient->id || $turn !== null && $turn->patient_id !== $patient->id) {
             throw ValidationException::withMessages(['patient_id' => 'La atención no corresponde a este paciente.']);
         }
-        // From Consulta only the patient in consultation is admitted
+        // From Consulta only the patient in consultation is admitted; a new
+        // admission (not from a consultation or an emergency) waits for it to end
         abort_if($turn !== null && ! $turn->isInConsultationToday(), 403);
+        if ($turn === null && $emergency === null) {
+            OneAttentionAtATime::ensureFree($request->integer('doctor_id'), $user);
+        }
 
         /** @var array<string, mixed>|null $surgery */
         $surgery = $request->validated('surgery');

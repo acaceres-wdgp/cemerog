@@ -102,3 +102,16 @@ test('emergency needs doctor, a free cubicle and the reason', function () {
     expect(Emergency::count())->toBe(1)
         ->and(Patient::where('first_names', 'Ana')->exists())->toBeFalse();
 });
+
+test('a doctor with a patient in consultation does not start an emergency from Registro', function () {
+    $adminDoctor = User::factory()->create();
+    $adminDoctor->assignRole('administrador');
+    $this->doctor->update(['user_id' => $adminDoctor->id]);
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 8]);
+
+    $this->actingAs($adminDoctor)
+        ->post('/registro', emergencyArrival(['doctor_id' => $this->doctor->id]))
+        ->assertSessionHasErrors(['doctor_id' => 'Tienes a T-08 en consulta. Termina esa atención (alta, emergencia o ingreso) antes de empezar otra.']);
+
+    expect(Emergency::count())->toBe(0);
+});
