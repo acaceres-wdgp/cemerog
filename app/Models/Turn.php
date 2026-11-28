@@ -100,6 +100,35 @@ class Turn extends Model
     }
 
     /**
+     * A doctor attends one patient at a time: the turn in consultation today,
+     * if any, has to end (discharge, emergency or admission) before another is called.
+     */
+    public static function inConsultationFor(int $doctorId): ?self
+    {
+        return self::where('doctor_id', $doctorId)
+            ->where('status', 'en_consulta')
+            ->whereDate('arrived_at', today())
+            ->orderBy('turn_order')
+            ->first();
+    }
+
+    /** The only waiting turn of the doctor that may be called: the first of the queue */
+    public static function nextWaitingFor(int $doctorId): ?self
+    {
+        return self::where('doctor_id', $doctorId)
+            ->where('status', 'espera')
+            ->whereDate('arrived_at', today())
+            ->orderBy('turn_order')
+            ->first();
+    }
+
+    /** «T-07» */
+    public function label(): string
+    {
+        return 'T-'.str_pad((string) $this->turn_number, 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * Return a human-readable label for the given turn status.
      *
      * Known states: espera | en_consulta | atendido | no_asistio

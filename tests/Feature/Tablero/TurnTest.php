@@ -238,6 +238,55 @@ test('unauthorized user gets 403 on PATCH /tablero/turnos/{turn}/status', functi
         ->assertForbidden();
 });
 
+// ─── One patient at a time ────────────────────────────────────────────────────
+
+test('the Tablero cannot call a patient while the doctor has another in consultation', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 1, 'turn_order' => 10]);
+    $waiting = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 2, 'turn_order' => 20]);
+
+    $this->actingAs($this->user)
+        ->patch("/tablero/turnos/{$waiting->id}/status", ['status' => 'en_consulta'])
+        ->assertSessionHasErrors(['status' => 'El médico ya tiene un paciente en consulta (T-01). Debe terminar esa atención antes de llamar al siguiente.']);
+
+    expect($waiting->fresh()->status)->toBe('espera');
+});
+
+test('the Tablero only calls the next patient in the doctor\'s queue', function () {
+    Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 1, 'turn_order' => 10]);
+    $later = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 2, 'turn_order' => 20]);
+
+    $this->actingAs($this->user)
+        ->patch("/tablero/turnos/{$later->id}/status", ['status' => 'en_consulta'])
+        ->assertSessionHasErrors(['status' => 'Solo se puede llamar al siguiente de la cola del médico (T-01).']);
+
+    expect($later->fresh()->status)->toBe('espera');
+});
+
+test('another doctor\'s patients do not block the call', function () {
+    $other = Doctor::factory()->create(['specialty_id' => $this->specialty->id]);
+    Turn::factory()->enConsulta()->create(['doctor_id' => $other->id, 'turn_order' => 10]);
+    Turn::factory()->create(['doctor_id' => $other->id, 'turn_order' => 5]);
+    $turn = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 30]);
+
+    $this->actingAs($this->user)
+        ->patch("/tablero/turnos/{$turn->id}/status", ['status' => 'en_consulta'])
+        ->assertSessionHasNoErrors();
+
+    expect($turn->fresh()->status)->toBe('en_consulta');
+});
+
+test('yesterday\'s turns do not block the call', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'arrived_at' => now()->subDay()]);
+    Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 1, 'arrived_at' => now()->subDay()]);
+    $turn = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 30]);
+
+    $this->actingAs($this->user)
+        ->patch("/tablero/turnos/{$turn->id}/status", ['status' => 'en_consulta'])
+        ->assertSessionHasNoErrors();
+
+    expect($turn->fresh()->status)->toBe('en_consulta');
+});
+
 // ─── Reorder ─────────────────────────────────────────────────────────────────
 
 test('authorized user can reorder turn down', function () {

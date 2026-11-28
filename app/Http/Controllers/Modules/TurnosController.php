@@ -17,7 +17,6 @@ use App\Support\Toast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class TurnosController extends Controller
 {
@@ -116,27 +115,17 @@ class TurnosController extends Controller
         abort_unless($user->doctor !== null, 403);
 
         $doctorId = $user->doctor->id;
-        $today = Carbon::today();
 
         // Prevent calling the next patient if one is already in consultation
-        $inConsulta = Turn::where('doctor_id', $doctorId)
-            ->where('status', 'en_consulta')
-            ->whereDate('arrived_at', $today)
-            ->first();
+        $inConsulta = Turn::inConsultationFor($doctorId);
 
         if ($inConsulta !== null) {
-            $label = 'T-'.str_pad((string) $inConsulta->turn_number, 2, '0', STR_PAD_LEFT);
-
             return back()->withErrors([
-                'queue' => "Ya tienes un paciente en consulta ({$label}). Termina la consulta antes de llamar al siguiente.",
+                'queue' => "Ya tienes un paciente en consulta ({$inConsulta->label()}). Termina la consulta antes de llamar al siguiente.",
             ]);
         }
 
-        $next = Turn::where('doctor_id', $doctorId)
-            ->where('status', 'espera')
-            ->whereDate('arrived_at', $today)
-            ->orderBy('turn_order')
-            ->first();
+        $next = Turn::nextWaitingFor($doctorId);
 
         if ($next === null) {
             return back()->withErrors(['queue' => 'No hay pacientes en espera.']);

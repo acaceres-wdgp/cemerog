@@ -63,7 +63,14 @@ export default function TableroIndex({ turns, appointments, doctors }: Props) {
         router.patch(
             `/tablero/turnos/${id}/status`,
             { status },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onError: (errors: Record<string, string>) => {
+                    if (errors.status) {
+                        toast.error(errors.status);
+                    }
+                },
+            },
         );
     }
 
