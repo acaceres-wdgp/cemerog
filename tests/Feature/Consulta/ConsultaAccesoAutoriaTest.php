@@ -433,6 +433,7 @@ test('historial shows consultations from all doctors for that patient', function
     ['doctor' => $doctorB] = makeDoctor($specialtyB);
 
     $patient = Patient::factory()->create();
+    Turn::factory()->enConsulta()->create(['patient_id' => $patient->id, 'doctor_id' => $doctorA->id]);
 
     Consultation::factory()->create(['patient_id' => $patient->id, 'doctor_id' => $doctorA->id]);
     Consultation::factory()->create(['patient_id' => $patient->id, 'doctor_id' => $doctorB->id]);

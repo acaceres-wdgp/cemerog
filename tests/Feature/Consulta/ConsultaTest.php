@@ -169,6 +169,7 @@ test('store consultation redirects with flash success', function () {
 // ─── Historial ────────────────────────────────────────────────────────────────
 
 test('index loads historial when patient_id is provided', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
     Consultation::factory()->count(3)->create([
         'patient_id' => $this->patient->id,
         'doctor_id' => $this->doctor->id,
@@ -224,21 +225,33 @@ test('index without patient_id and nobody in consultation loads no patient', fun
         );
 });
 
-test('an explicit patient_id wins over the patient in consultation', function () {
-    Turn::factory()->create([
-        'doctor_id' => $this->doctor->id,
-        'patient_id' => $this->patient->id,
-        'status' => 'en_consulta',
-        'arrived_at' => now(),
-    ]);
-    $waiting = Patient::factory()->create();
+test('patient_id picks among the patients in consultation', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'turn_order' => 10]);
+    $second = Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 20]);
 
     $this->actingAs($this->user)
-        ->get("/consulta?patient_id={$waiting->id}")
+        ->get("/consulta?patient_id={$second->patient_id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->where('historial_patient.id', $waiting->id)
+            ->where('historial_patient.id', $second->patient_id)
         );
+});
+
+test('the data of a patient not in consultation is never loaded', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
+    $waiting = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 20]);
+    $stranger = Patient::factory()->create();
+    Consultation::factory()->create(['patient_id' => $stranger->id, 'doctor_id' => $this->doctor->id]);
+
+    foreach ([$waiting->patient_id, $stranger->id] as $patientId) {
+        $this->actingAs($this->user)
+            ->get("/consulta?patient_id={$patientId}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('historial_patient.id', $this->patient->id)
+                ->has('historial', 0)
+            );
+    }
 });
 
 // ─── Antecedentes ─────────────────────────────────────────────────────────────

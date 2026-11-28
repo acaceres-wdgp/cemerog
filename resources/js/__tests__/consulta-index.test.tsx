@@ -743,6 +743,25 @@ describe('ConsultaIndex – data of the active patient', () => {
         expect(screen.getAllByText('María García').length).toBeGreaterThan(0);
     });
 
+    it('after the discharge, the discharged patient is not requested', () => {
+        const { rerender } = render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                historial_patient={makePatientData(10)}
+            />,
+        );
+        rerender(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn]}
+                historial_patient={undefined}
+            />,
+        );
+        expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+        expect(mockRouterGet).not.toHaveBeenCalled();
+    });
+
     it('requests all the data of the active patient when it is not loaded', () => {
         render(<ConsultaIndex {...BASE_PROPS} historial_patient={undefined} />);
         expect(mockRouterGet).toHaveBeenCalledTimes(1);

@@ -83,9 +83,12 @@ class ConsultaController extends Controller
         $labOrders = [];
         $imagingOrders = [];
 
-        // Without a patient in the URL (a reload, the redirect after a discharge)
-        // the data is the one of the patient in consultation
-        $patientId = $request->integer('patient_id') ?: $turnsEnConsulta->first()['patient']['id'] ?? 0;
+        // Only a patient in consultation is attended: the one of the URL when there
+        // are several, else the first (a reload, the redirect after a discharge,
+        // a stale URL after «Llamar siguiente»)
+        $inConsultation = $turnsEnConsulta->firstWhere('patient.id', $request->integer('patient_id'))
+            ?? $turnsEnConsulta->first();
+        $patientId = $inConsultation['patient']['id'] ?? 0;
         if ($patientId) {
             $patient = Patient::find($patientId);
             if ($patient) {

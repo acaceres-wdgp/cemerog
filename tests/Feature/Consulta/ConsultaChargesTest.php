@@ -56,11 +56,12 @@ beforeEach(function () {
         'arrived_at' => now(),
     ]);
 
-    // Turn for doctorB (non-admin doctor)
+    // Turn for doctorB (non-admin doctor); each doctor only sees the patient
+    // while in consultation with them
     $this->turnB = Turn::factory()->create([
         'patient_id' => $this->patient->id,
         'doctor_id' => $this->doctorB->id,
-        'status' => 'espera',
+        'status' => 'en_consulta',
         'arrived_at' => now(),
     ]);
 

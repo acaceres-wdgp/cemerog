@@ -90,7 +90,13 @@ export default function ConsultaIndex({
     // The data on screen must be the active patient's: whatever way the patient
     // changed, load all of it. Each patient is requested once, so a patient the
     // server cannot find is not requested again and again.
-    const activePatientId = activeTurn?.patient.id ?? null;
+    // A turn whose attention just ended is about to be cleared: nothing to load
+    const activeInConsultation = turns_en_consulta.some(
+        (t) => t.id === activeTurn?.id,
+    );
+    const activePatientId = activeInConsultation
+        ? (activeTurn?.patient.id ?? null)
+        : null;
     const patientLoaded =
         activePatientId !== null && historial_patient?.id === activePatientId;
     const requestedPatient = useRef<number | null>(null);
