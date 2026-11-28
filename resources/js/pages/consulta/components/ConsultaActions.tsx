@@ -74,14 +74,12 @@ export default function ConsultaActions({
     setActiveTab,
     turn,
     turnsEnEspera,
-    onSelectTurn,
     onDischargeSuccess,
 }: {
     activeTab: 'nota' | 'receta' | 'cuenta';
     setActiveTab: (tab: 'nota' | 'receta' | 'cuenta') => void;
     turn: TurnItem;
     turnsEnEspera: TurnItem[];
-    onSelectTurn: (t: TurnItem) => void;
     onDischargeSuccess?: () => void;
 }) {
     const [ordering, setOrdering] = useState(false);
@@ -97,28 +95,19 @@ export default function ConsultaActions({
     const [altaOpen, setAltaOpen] = useState(false);
 
     const nextTurn = turnsEnEspera[0] ?? null;
-
-    // The page loads all the data of the patient selected
-    const handleNextPatient = () => {
-        if (nextTurn) onSelectTurn(nextTurn);
-    };
+    const turnLabel = `T-${String(turn.turn_number).padStart(2, '0')}`;
 
     return (
         <TooltipProvider delayDuration={300}>
             {/* Row 1 – action buttons */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Left: next patient */}
+                {/* Left: next patient, called once this attention ends */}
                 {nextTurn ? (
-                    <button
-                        type="button"
-                        onClick={handleNextPatient}
-                        aria-label="Cargar próximo paciente"
-                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium whitespace-nowrap text-secondary-fg"
-                    >
-                        <ChevronRight className="h-4 w-4" />
-                        T-{String(nextTurn.turn_number).padStart(2, '0')} Cargar
-                        próximo paciente
-                    </button>
+                    <DisabledActionButton
+                        icon={ChevronRight}
+                        label={`T-${String(nextTurn.turn_number).padStart(2, '0')} Cargar próximo paciente`}
+                        tooltip={`Termina la atención de ${turnLabel} (alta, emergencia o ingreso) para llamar al siguiente`}
+                    />
                 ) : (
                     <button
                         type="button"

@@ -29,6 +29,9 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     },
 }));
 
+const mockToastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: mockToastError } }));
+
 import ConsultaIndex from '@/pages/consulta/index';
 
 // ─── Fixtures ──────────────────────────────────────────────────────────────────
@@ -97,11 +100,39 @@ const BASE_PROPS = {
     },
 };
 
+const carlosTurn = makeTurn({
+    id: 2,
+    turn_number: 2,
+    status: 'espera',
+    patient: {
+        id: 5,
+        full_name: 'Carlos Pérez',
+        age: 40,
+        sex: 'M',
+        allergies: null,
+    },
+});
+
+const anaTurn = makeTurn({
+    id: 3,
+    turn_number: 3,
+    turn_order: 3,
+    status: 'espera',
+    patient: {
+        id: 6,
+        full_name: 'Ana Ruiz',
+        age: 28,
+        sex: 'F',
+        allergies: null,
+    },
+});
+
 // ─── Queue ─────────────────────────────────────────────────────────────────────
 
 describe('ConsultaIndex – queue', () => {
     beforeEach(() => {
         mockRouterGet.mockClear();
+        mockRouterPost.mockClear();
         mockRouterPatch.mockClear();
     });
 
@@ -159,49 +190,63 @@ describe('ConsultaIndex – queue', () => {
         expect(screen.getByText('Carlos Pérez')).toBeTruthy();
     });
 
-    it('clicking a turn in the queue calls router.get with patient_id', () => {
-        const turnEspera = makeTurn({
-            id: 2,
-            turn_number: 2,
-            turn_order: 2,
-            patient: {
-                id: 5,
-                full_name: 'Carlos Pérez',
-                age: 40,
-                sex: 'M',
-                allergies: null,
-            },
-            doctor: {
-                id: 1,
-                full_name: 'Dr. Rodríguez',
-                specialty: 'Medicina General',
-            },
-            status: 'en_espera',
-        });
+    it('while a patient is in consultation, the waiting ones cannot be opened', () => {
+        render(
+            <ConsultaIndex {...BASE_PROPS} turns_en_espera={[carlosTurn]} />,
+        );
+        fireEvent.click(screen.getByText('☰ Ver cola de turnos'));
+        const carlos = screen.getByRole('button', { name: /Carlos Pérez/ });
+        expect(carlos).toBeDisabled();
+        expect(carlos).toHaveAttribute(
+            'title',
+            'Termina la atención de T-01 (alta, emergencia o ingreso) para llamar al siguiente',
+        );
+        fireEvent.click(carlos);
+        expect(mockRouterGet).not.toHaveBeenCalled();
+        expect(mockRouterPost).not.toHaveBeenCalled();
+    });
+
+    it('the patient in consultation can be opened from the queue', () => {
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        fireEvent.click(screen.getByText('☰ Ver cola de turnos'));
+        expect(
+            screen.getByRole('button', { name: /María García/ }),
+        ).toBeEnabled();
+    });
+
+    it('with nobody in consultation, the next patient is called from the queue', () => {
         render(
             <ConsultaIndex
                 can_attend={true}
-                turns_en_consulta={[makeTurn()]}
-                turns_en_espera={[turnEspera]}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn, anaTurn]}
             />,
         );
-        fireEvent.click(screen.getByText('☰ Ver cola de turnos'));
-        fireEvent.click(screen.getByText('Carlos Pérez'));
-        expect(mockRouterGet).toHaveBeenCalledWith(
-            '/consulta',
-            { patient_id: '5' },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                only: [
-                    'historial',
-                    'historial_patient',
-                    'charges',
-                    'charges_total',
-                    'lab_orders',
-                    'imaging_orders',
-                ],
-            },
+        fireEvent.click(screen.getAllByText('☰ Ver cola de turnos')[0]);
+        fireEvent.click(
+            screen.getByRole('button', { name: /^T-02 Carlos Pérez/ }),
+        );
+        expect(mockRouterPost).toHaveBeenCalledWith(
+            '/turnos/llamar-siguiente',
+            {},
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('only the next patient of the queue can be called', () => {
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn, anaTurn]}
+            />,
+        );
+        fireEvent.click(screen.getAllByText('☰ Ver cola de turnos')[0]);
+        const ana = screen.getByRole('button', { name: /Ana Ruiz/ });
+        expect(ana).toBeDisabled();
+        expect(ana).toHaveAttribute(
+            'title',
+            'Solo puedes llamar al siguiente de la cola (T-02)',
         );
     });
 
@@ -232,6 +277,56 @@ describe('ConsultaIndex – sin paciente activo', () => {
             />,
         );
         expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+    });
+
+    it('offers to call the next patient', () => {
+        mockRouterPost.mockClear();
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn, anaTurn]}
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Llamar a T-02 · Carlos Pérez',
+            }),
+        );
+        expect(mockRouterPost).toHaveBeenCalledWith(
+            '/turnos/llamar-siguiente',
+            {},
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('shows the refusal of the server as a toast', () => {
+        mockRouterPost.mockClear();
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn]}
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Llamar a T-02/ }));
+        mockRouterPost.mock.calls[0][2].onError({
+            queue: 'No hay pacientes en espera.',
+        });
+        expect(mockToastError).toHaveBeenCalledWith(
+            'No hay pacientes en espera.',
+        );
+    });
+
+    it('without anyone waiting there is nobody to call', () => {
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[]}
+            />,
+        );
+        expect(screen.queryByRole('button', { name: /Llamar a/ })).toBeNull();
     });
 });
 
@@ -620,22 +715,10 @@ const makeCharge = (description: string) => ({
     doctor_name: null,
 });
 
-const carlosTurn = makeTurn({
-    id: 2,
-    turn_number: 2,
-    status: 'espera',
-    patient: {
-        id: 5,
-        full_name: 'Carlos Pérez',
-        age: 40,
-        sex: 'M',
-        allergies: null,
-    },
-});
-
 describe('ConsultaIndex – data of the active patient', () => {
     beforeEach(() => {
         mockRouterGet.mockClear();
+        mockRouterPost.mockClear();
         mockRouterPatch.mockClear();
     });
 
@@ -688,7 +771,7 @@ describe('ConsultaIndex – data of the active patient', () => {
         expect(mockRouterGet).toHaveBeenCalledTimes(1);
     });
 
-    it('«Cargar próximo paciente» requests all the data, charges and orders included', () => {
+    it('«Cargar próximo paciente» waits until the attention in course ends', () => {
         render(
             <ConsultaIndex
                 {...BASE_PROPS}
@@ -696,18 +779,16 @@ describe('ConsultaIndex – data of the active patient', () => {
                 historial_patient={makePatientData(10)}
             />,
         );
-        fireEvent.click(
-            screen.getByRole('button', { name: /Cargar próximo paciente/i }),
-        );
-        expect(mockRouterGet).toHaveBeenCalledTimes(1);
-        expect(mockRouterGet).toHaveBeenCalledWith(
-            '/consulta',
-            { patient_id: '5' },
-            expect.objectContaining({ only: PATIENT_PROPS }),
-        );
+        const next = screen.getByRole('button', {
+            name: /Cargar próximo paciente/i,
+        });
+        expect(next).toBeDisabled();
+        fireEvent.click(next);
+        expect(mockRouterGet).not.toHaveBeenCalled();
+        expect(mockRouterPost).not.toHaveBeenCalled();
     });
 
-    it('opens the patient of the URL when it is in the queue', () => {
+    it('a waiting patient in the URL is not opened: the one in consultation is', () => {
         render(
             <ConsultaIndex
                 {...BASE_PROPS}
@@ -715,8 +796,12 @@ describe('ConsultaIndex – data of the active patient', () => {
                 historial_patient={makePatientData(5)}
             />,
         );
-        expect(screen.getAllByText('Carlos Pérez').length).toBeGreaterThan(0);
-        expect(mockRouterGet).not.toHaveBeenCalled();
+        expect(screen.getAllByText('María García').length).toBeGreaterThan(0);
+        expect(mockRouterGet).toHaveBeenCalledWith(
+            '/consulta',
+            { patient_id: '10' },
+            expect.objectContaining({ only: PATIENT_PROPS }),
+        );
     });
 
     it('never shows the history of another patient', () => {

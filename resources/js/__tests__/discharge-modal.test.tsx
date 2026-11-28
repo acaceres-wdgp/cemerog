@@ -412,27 +412,24 @@ describe('ConsultaIndex – T-NN next patient button', () => {
         mockRouterGet.mockClear();
     });
 
-    it('with a waiting turn: shows turn number and is enabled', () => {
+    it('with a waiting turn: shows turn number but waits for the attention to end', () => {
         render(
             <ConsultaIndex {...BASE_PROPS} turns_en_espera={[waitingTurn]} />,
         );
         const btn = screen.getByRole('button', {
-            name: /T-02.*Cargar próximo paciente|Cargar próximo paciente/i,
+            name: /T-02.*Cargar próximo paciente/i,
         });
-        expect(btn).toBeTruthy();
-        expect(btn.hasAttribute('disabled')).toBe(false);
-        expect(btn.textContent).toMatch(/T-02/);
+        expect(btn.hasAttribute('disabled')).toBe(true);
     });
 
-    it('with a waiting turn: clicking the button loads the next patient', () => {
+    it('with a waiting turn: clicking the button does not open the next patient', () => {
         render(
             <ConsultaIndex {...BASE_PROPS} turns_en_espera={[waitingTurn]} />,
         );
-        const btn = screen.getByRole('button', {
-            name: /Cargar próximo paciente/i,
-        });
-        fireEvent.click(btn);
-        expect(mockRouterGet).toHaveBeenCalledWith(
+        fireEvent.click(
+            screen.getByRole('button', { name: /Cargar próximo paciente/i }),
+        );
+        expect(mockRouterGet).not.toHaveBeenCalledWith(
             '/consulta',
             { patient_id: '20' },
             expect.any(Object),
