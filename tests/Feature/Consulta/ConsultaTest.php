@@ -186,6 +186,61 @@ test('index loads historial when patient_id is provided', function () {
         );
 });
 
+test('index without patient_id loads the patient in consultation', function () {
+    Turn::factory()->create([
+        'doctor_id' => $this->doctor->id,
+        'patient_id' => $this->patient->id,
+        'status' => 'en_consulta',
+        'arrived_at' => now(),
+    ]);
+    Consultation::factory()->count(2)->create([
+        'patient_id' => $this->patient->id,
+        'doctor_id' => $this->doctor->id,
+    ]);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('historial_patient.id', $this->patient->id)
+            ->has('historial', 2)
+        );
+});
+
+test('index without patient_id and nobody in consultation loads no patient', function () {
+    Turn::factory()->create([
+        'doctor_id' => $this->doctor->id,
+        'patient_id' => $this->patient->id,
+        'status' => 'espera',
+        'arrived_at' => now(),
+    ]);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('historial_patient', null)
+            ->has('historial', 0)
+        );
+});
+
+test('an explicit patient_id wins over the patient in consultation', function () {
+    Turn::factory()->create([
+        'doctor_id' => $this->doctor->id,
+        'patient_id' => $this->patient->id,
+        'status' => 'en_consulta',
+        'arrived_at' => now(),
+    ]);
+    $waiting = Patient::factory()->create();
+
+    $this->actingAs($this->user)
+        ->get("/consulta?patient_id={$waiting->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('historial_patient.id', $waiting->id)
+        );
+});
+
 // ─── Antecedentes ─────────────────────────────────────────────────────────────
 
 test('authorized user can update patient antecedents', function () {

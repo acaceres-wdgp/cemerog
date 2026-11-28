@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import {
     FlaskConical,
     Ambulance,
@@ -98,18 +98,9 @@ export default function ConsultaActions({
 
     const nextTurn = turnsEnEspera[0] ?? null;
 
+    // The page loads all the data of the patient selected
     const handleNextPatient = () => {
-        if (!nextTurn) return;
-        onSelectTurn(nextTurn);
-        router.get(
-            '/consulta',
-            { patient_id: String(nextTurn.patient.id) },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                only: ['historial', 'historial_patient'],
-            },
-        );
+        if (nextTurn) onSelectTurn(nextTurn);
     };
 
     return (

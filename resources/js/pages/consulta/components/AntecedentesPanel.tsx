@@ -7,10 +7,12 @@ import { AntecedentData, TurnItem } from '../types';
 
 export default function AntecedentesPanel({
     antecedents,
+    loading = false,
     patientId,
     turn,
 }: {
     antecedents: AntecedentData;
+    loading?: boolean;
     patientId: number;
     turn: TurnItem;
 }) {
@@ -37,17 +39,25 @@ export default function AntecedentesPanel({
             <div className="rounded-[14px] border border-card-border bg-white">
                 <div className="flex items-center justify-between gap-2 border-b border-divider px-[18px] py-[14px]">
                     <span className="font-semibold">Antecedentes</span>
-                    <button
-                        onClick={() =>
-                            showAnte ? handleSaveAnte() : setShowAnte(true)
-                        }
-                        className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-primary"
-                    >
-                        {showAnte ? 'Guardar' : 'Editar'}
-                    </button>
+                    {!loading && (
+                        <button
+                            onClick={() =>
+                                showAnte ? handleSaveAnte() : setShowAnte(true)
+                            }
+                            className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-primary"
+                        >
+                            {showAnte ? 'Guardar' : 'Editar'}
+                        </button>
+                    )}
                 </div>
 
-                {!showAnte && (
+                {loading && (
+                    <p className="m-0 px-[18px] py-[14px] text-[13px] text-muted">
+                        Cargando antecedentes…
+                    </p>
+                )}
+
+                {!loading && !showAnte && (
                     <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-[18px] py-[14px] text-[13px]">
                         {[
                             {

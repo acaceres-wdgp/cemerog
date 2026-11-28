@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { UserX } from 'lucide-react';
 import { Props, TurnItem } from './types';
@@ -11,6 +11,16 @@ import CuentaOrdenesTab from './components/CuentaOrdenesTab';
 import ConsultaActions from './components/ConsultaActions';
 import EmptyState from '@/components/cemerog/EmptyState';
 import type { PrescriptionData } from './types';
+
+/** Everything the page shows of the active patient; loaded together */
+const PATIENT_PROPS = [
+    'historial',
+    'historial_patient',
+    'charges',
+    'charges_total',
+    'lab_orders',
+    'imaging_orders',
+];
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
@@ -26,27 +36,52 @@ export default function ConsultaIndex({
     lab_orders,
     imaging_orders,
 }: Props) {
+    // The patient of the URL when it is in the queue, else the one in consultation
     const [activeTurn, setActiveTurn] = useState<TurnItem | null>(
-        turns_en_consulta[0] ?? null,
+        () =>
+            [...turns_en_consulta, ...turns_en_espera].find(
+                (t) => t.patient.id === historial_patient?.id,
+            ) ??
+            turns_en_consulta[0] ??
+            null,
     );
     const [showQueue, setShowQueue] = useState(false);
     const [activeTab, setActiveTab] = useState<'nota' | 'receta' | 'cuenta'>(
         'nota',
     );
 
-    // Auto-advance or clear activeTurn when the lists change (e.g. after discharge).
+    // Auto-advance or clear activeTurn when the lists change (e.g. after discharge),
+    // and take the patient called with «Llamar siguiente» when none is active.
     // This is the only place that advances: an onSuccess callback would still
     // hold the pre-discharge lists and pick the discharged turn again.
     useEffect(() => {
-        if (activeTurn === null) return;
         const allIds = new Set([
             ...turns_en_consulta.map((t) => t.id),
             ...turns_en_espera.map((t) => t.id),
         ]);
-        if (!allIds.has(activeTurn.id)) {
-            setActiveTurn(turns_en_consulta[0] ?? null);
+        if (activeTurn === null || !allIds.has(activeTurn.id)) {
+            const next = turns_en_consulta[0] ?? null;
+            if (next?.id !== activeTurn?.id) setActiveTurn(next);
         }
     }, [turns_en_consulta, turns_en_espera]);
+
+    // The data on screen must be the active patient's: whatever way the patient
+    // changed, load all of it. Each patient is requested once, so a patient the
+    // server cannot find is not requested again and again.
+    const activePatientId = activeTurn?.patient.id ?? null;
+    const patientLoaded =
+        activePatientId !== null && historial_patient?.id === activePatientId;
+    const requestedPatient = useRef<number | null>(null);
+    useEffect(() => {
+        if (activePatientId === null || patientLoaded) return;
+        if (requestedPatient.current === activePatientId) return;
+        requestedPatient.current = activePatientId;
+        router.get(
+            '/consulta',
+            { patient_id: String(activePatientId) },
+            { preserveState: true, preserveScroll: true, only: PATIENT_PROPS },
+        );
+    }, [activePatientId, patientLoaded]);
 
     const antecedents = historial_patient?.antecedents ?? null;
     const displayedHistorial = historial ?? [];
@@ -99,24 +134,9 @@ export default function ConsultaIndex({
                         turnsConsulta={turns_en_consulta}
                         activeTurnId={activeTurn?.id ?? null}
                         onSelect={(t) => {
+                            requestedPatient.current = null;
                             setActiveTurn(t);
                             setShowQueue(false);
-                            router.get(
-                                '/consulta',
-                                { patient_id: String(t.patient.id) },
-                                {
-                                    preserveState: true,
-                                    preserveScroll: true,
-                                    only: [
-                                        'historial',
-                                        'historial_patient',
-                                        'charges',
-                                        'charges_total',
-                                        'lab_orders',
-                                        'imaging_orders',
-                                    ],
-                                },
-                            );
                         }}
                     />
                 </div>
@@ -134,6 +154,7 @@ export default function ConsultaIndex({
                         turn={activeTurn}
                         turnsEnEspera={turns_en_espera}
                         onSelectTurn={(t) => {
+                            requestedPatient.current = null;
                             setActiveTurn(t);
                         }}
                     />
@@ -143,7 +164,8 @@ export default function ConsultaIndex({
                         <NotaClinica
                             key={activeTurn.patient.id}
                             turn={activeTurn}
-                            antecedents={antecedents}
+                            antecedents={patientLoaded ? antecedents : null}
+                            antecedentsLoading={!patientLoaded}
                             patientId={activeTurn.patient.id}
                         />
                     )}
@@ -163,7 +185,10 @@ export default function ConsultaIndex({
                     )}
 
                     {/* CUENTA */}
-                    {activeTab === 'cuenta' && (
+                    {activeTab === 'cuenta' && !patientLoaded && (
+                        <LoadingCard>Cargando órdenes y cargos…</LoadingCard>
+                    )}
+                    {activeTab === 'cuenta' && patientLoaded && (
                         <CuentaOrdenesTab
                             charges={charges ?? []}
                             chargesTotal={charges_total ?? 0}
@@ -193,7 +218,19 @@ export default function ConsultaIndex({
             )}
 
             {/* Historial clínico */}
-            <HistorialPanel historial={displayedHistorial} />
+            {activeTurn && !patientLoaded ? (
+                <LoadingCard>Cargando historial…</LoadingCard>
+            ) : (
+                <HistorialPanel historial={displayedHistorial} />
+            )}
+        </div>
+    );
+}
+
+function LoadingCard({ children }: { children: React.ReactNode }) {
+    return (
+        <div className="rounded-2xl border border-card-border bg-white px-6 py-10 text-center text-[13px] text-muted">
+            {children}
         </div>
     );
 }
