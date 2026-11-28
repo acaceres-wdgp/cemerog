@@ -15,7 +15,7 @@ class StoreConsultationRequest extends FormRequest
      *   - have an active linked doctor
      *   - supply a turn_id that exists and belongs to today
      *   - own that turn (turn->doctor_id === auth user's doctor id)
-     *   - have the turn in a status that allows recording (espera or en_consulta)
+     *   - have the patient of the turn in consultation
      */
     public function authorize(): bool
     {
@@ -38,8 +38,8 @@ class StoreConsultationRequest extends FormRequest
             return false;
         }
 
-        // Turn must be from today and in an open status (espera or en_consulta)
-        if (! $turn->isOpenToday()) {
+        // Only the patient in consultation today is attended
+        if (! $turn->isInConsultationToday()) {
             return false;
         }
 

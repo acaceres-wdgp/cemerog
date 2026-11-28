@@ -83,7 +83,12 @@ class ConsultaController extends Controller
         $labOrders = [];
         $imagingOrders = [];
 
-        $patientId = $request->integer('patient_id');
+        // Only a patient in consultation is attended: the one of the URL when there
+        // are several, else the first (a reload, the redirect after a discharge,
+        // a stale URL after «Llamar siguiente»)
+        $inConsultation = $turnsEnConsulta->firstWhere('patient.id', $request->integer('patient_id'))
+            ?? $turnsEnConsulta->first();
+        $patientId = $inConsultation['patient']['id'] ?? 0;
         if ($patientId) {
             $patient = Patient::find($patientId);
             if ($patient) {
@@ -183,7 +188,7 @@ class ConsultaController extends Controller
             ]);
         }
 
-        if (! $turn->isOpenToday()) {
+        if (! $turn->isInConsultationToday()) {
             abort(403);
         }
 
@@ -275,7 +280,7 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Abort 403 unless the authenticated user's doctor has an open turn today for the patient.
+     * Abort 403 unless the patient is in consultation today with the authenticated user's doctor.
      */
     private function authorizePatientTurnOwnership(Patient $patient): void
     {
@@ -289,7 +294,7 @@ class ConsultaController extends Controller
         $hasTurn = Turn::where('doctor_id', $user->doctor->id)
             ->where('patient_id', $patient->id)
             ->whereDate('arrived_at', today())
-            ->whereIn('status', ['espera', 'en_consulta'])
+            ->where('status', 'en_consulta')
             ->exists();
 
         if (! $hasTurn) {

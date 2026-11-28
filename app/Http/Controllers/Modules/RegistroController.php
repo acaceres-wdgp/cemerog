@@ -22,6 +22,7 @@ use App\Models\Turn;
 use App\Models\User;
 use App\Support\ImagingPresenter;
 use App\Support\LabPresenter;
+use App\Support\OneAttentionAtATime;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
@@ -108,6 +109,7 @@ class RegistroController extends Controller
         if ($validated['attention_type'] === 'emergencia') {
             /** @var User $user */
             $user = $request->user();
+            OneAttentionAtATime::ensureFree((int) $validated['doctor_id'], $user);
             $emergency = $registerEmergency->handle(
                 $existingPatient,
                 $patientData,

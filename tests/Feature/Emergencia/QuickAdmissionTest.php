@@ -9,6 +9,7 @@ use App\Models\Emergency;
 use App\Models\EmergencyCubicle;
 use App\Models\Patient;
 use App\Models\Specialty;
+use App\Models\Turn;
 use App\Models\User;
 use Illuminate\Support\Facades\Schema;
 
@@ -211,4 +212,56 @@ test('the emergencies migration can be rolled back', function () {
 
     $this->artisan('migrate', ['--path' => $path, '--force' => true])->assertSuccessful();
     expect(Schema::hasTable('emergencies'))->toBeTrue();
+});
+
+// ─── One attention at a time ──────────────────────────────────────────────────
+
+test('a doctor with a patient in consultation does not start an emergency', function () {
+    $medico = User::factory()->create();
+    $medico->assignRole('medico');
+    $this->doctor->update(['user_id' => $medico->id]);
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 8]);
+
+    $this->actingAs($medico)
+        ->post('/emergencia/ingreso', newPatientAdmission(['doctor_id' => $this->doctor->id]))
+        ->assertSessionHasErrors(['doctor_id' => 'Tienes a T-08 en consulta. Termina esa atención (alta, emergencia o ingreso) antes de empezar otra.']);
+
+    expect(Emergency::count())->toBe(0);
+});
+
+test('a doctor without a patient in consultation starts an emergency', function () {
+    $medico = User::factory()->create();
+    $medico->assignRole('medico');
+    $this->doctor->update(['user_id' => $medico->id]);
+
+    $this->actingAs($medico)
+        ->post('/emergencia/ingreso', newPatientAdmission(['doctor_id' => $this->doctor->id]))
+        ->assertSessionHasNoErrors();
+
+    expect(Emergency::count())->toBe(1);
+});
+
+test('nobody assigns a new emergency to a doctor with a patient in consultation', function () {
+    $this->doctor->update(['name' => 'Dr. Ocupado']);
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_number' => 8]);
+
+    $this->actingAs($this->enfermera)
+        ->post('/emergencia/ingreso', newPatientAdmission(['doctor_id' => $this->doctor->id]))
+        ->assertSessionHasErrors(['doctor_id' => 'Dr. Ocupado tiene a T-08 en consulta. Elige otro médico o espera a que termine esa atención.']);
+
+    expect(Emergency::count())->toBe(0);
+});
+
+test('a doctor in consultation may register an emergency for a free doctor', function () {
+    $medico = User::factory()->create();
+    $medico->assignRole('medico');
+    $this->doctor->update(['user_id' => $medico->id]);
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id]);
+    $free = Doctor::factory()->create(['specialty_id' => $this->doctor->specialty_id, 'is_active' => true]);
+
+    $this->actingAs($medico)
+        ->post('/emergencia/ingreso', newPatientAdmission(['doctor_id' => $free->id]))
+        ->assertSessionHasNoErrors();
+
+    expect(Emergency::first()->doctor_id)->toBe($free->id);
 });

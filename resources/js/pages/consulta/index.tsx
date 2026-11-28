@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { UserX } from 'lucide-react';
 import { Props, TurnItem } from './types';
 import QueueSelector from './components/QueueSelector';
@@ -11,6 +12,38 @@ import CuentaOrdenesTab from './components/CuentaOrdenesTab';
 import ConsultaActions from './components/ConsultaActions';
 import EmptyState from '@/components/cemerog/EmptyState';
 import type { PrescriptionData } from './types';
+
+/** Everything the page shows of the active patient; loaded together */
+const PATIENT_PROPS = [
+    'historial',
+    'historial_patient',
+    'charges',
+    'charges_total',
+    'lab_orders',
+    'imaging_orders',
+];
+
+const turnLabel = (t: TurnItem) =>
+    `T-${String(t.turn_number).padStart(2, '0')}`;
+
+/**
+ * «Llamar siguiente»: the server takes the turn the doctor picked or, without
+ * one, the first waiting turn of the doctor
+ */
+function callPatient(turnId?: number) {
+    router.post(
+        '/turnos/llamar-siguiente',
+        turnId === undefined ? {} : { turn_id: turnId },
+        {
+            preserveScroll: true,
+            onError: (errors: Record<string, string>) => {
+                if (errors.queue) {
+                    toast.error(errors.queue);
+                }
+            },
+        },
+    );
+}
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
@@ -26,27 +59,60 @@ export default function ConsultaIndex({
     lab_orders,
     imaging_orders,
 }: Props) {
+    // The doctor attends one patient at a time: only a patient in consultation
+    // is opened, the one of the URL when there are several
     const [activeTurn, setActiveTurn] = useState<TurnItem | null>(
-        turns_en_consulta[0] ?? null,
+        () =>
+            turns_en_consulta.find(
+                (t) => t.patient.id === historial_patient?.id,
+            ) ??
+            turns_en_consulta[0] ??
+            null,
     );
     const [showQueue, setShowQueue] = useState(false);
     const [activeTab, setActiveTab] = useState<'nota' | 'receta' | 'cuenta'>(
         'nota',
     );
 
-    // Auto-advance or clear activeTurn when the lists change (e.g. after discharge).
+    // Clear activeTurn when its attention ends (discharge, emergency, admission)
+    // and take the patient called with «Llamar siguiente» when none is active.
     // This is the only place that advances: an onSuccess callback would still
     // hold the pre-discharge lists and pick the discharged turn again.
     useEffect(() => {
-        if (activeTurn === null) return;
-        const allIds = new Set([
-            ...turns_en_consulta.map((t) => t.id),
-            ...turns_en_espera.map((t) => t.id),
-        ]);
-        if (!allIds.has(activeTurn.id)) {
-            setActiveTurn(turns_en_consulta[0] ?? null);
+        if (
+            activeTurn === null ||
+            !turns_en_consulta.some((t) => t.id === activeTurn.id)
+        ) {
+            const next = turns_en_consulta[0] ?? null;
+            if (next?.id !== activeTurn?.id) setActiveTurn(next);
         }
-    }, [turns_en_consulta, turns_en_espera]);
+    }, [turns_en_consulta]);
+
+    const nextWaiting = turns_en_espera[0] ?? null;
+
+    // The data on screen must be the active patient's: whatever way the patient
+    // changed, load all of it. Each patient is requested once, so a patient the
+    // server cannot find is not requested again and again.
+    // A turn whose attention just ended is about to be cleared: nothing to load
+    const activeInConsultation = turns_en_consulta.some(
+        (t) => t.id === activeTurn?.id,
+    );
+    const activePatientId = activeInConsultation
+        ? (activeTurn?.patient.id ?? null)
+        : null;
+    const patientLoaded =
+        activePatientId !== null && historial_patient?.id === activePatientId;
+    const requestedPatient = useRef<number | null>(null);
+    useEffect(() => {
+        if (activePatientId === null || patientLoaded) return;
+        if (requestedPatient.current === activePatientId) return;
+        requestedPatient.current = activePatientId;
+        router.get(
+            '/consulta',
+            { patient_id: String(activePatientId) },
+            { preserveState: true, preserveScroll: true, only: PATIENT_PROPS },
+        );
+    }, [activePatientId, patientLoaded]);
 
     const antecedents = historial_patient?.antecedents ?? null;
     const displayedHistorial = historial ?? [];
@@ -99,24 +165,13 @@ export default function ConsultaIndex({
                         turnsConsulta={turns_en_consulta}
                         activeTurnId={activeTurn?.id ?? null}
                         onSelect={(t) => {
+                            requestedPatient.current = null;
                             setActiveTurn(t);
                             setShowQueue(false);
-                            router.get(
-                                '/consulta',
-                                { patient_id: String(t.patient.id) },
-                                {
-                                    preserveState: true,
-                                    preserveScroll: true,
-                                    only: [
-                                        'historial',
-                                        'historial_patient',
-                                        'charges',
-                                        'charges_total',
-                                        'lab_orders',
-                                        'imaging_orders',
-                                    ],
-                                },
-                            );
+                        }}
+                        onCall={(t) => {
+                            callPatient(t.id);
+                            setShowQueue(false);
                         }}
                     />
                 </div>
@@ -133,9 +188,6 @@ export default function ConsultaIndex({
                         setActiveTab={setActiveTab}
                         turn={activeTurn}
                         turnsEnEspera={turns_en_espera}
-                        onSelectTurn={(t) => {
-                            setActiveTurn(t);
-                        }}
                     />
 
                     {/* NOTA */}
@@ -143,7 +195,8 @@ export default function ConsultaIndex({
                         <NotaClinica
                             key={activeTurn.patient.id}
                             turn={activeTurn}
-                            antecedents={antecedents}
+                            antecedents={patientLoaded ? antecedents : null}
+                            antecedentsLoading={!patientLoaded}
                             patientId={activeTurn.patient.id}
                         />
                     )}
@@ -163,7 +216,10 @@ export default function ConsultaIndex({
                     )}
 
                     {/* CUENTA */}
-                    {activeTab === 'cuenta' && (
+                    {activeTab === 'cuenta' && !patientLoaded && (
+                        <LoadingCard>Cargando órdenes y cargos…</LoadingCard>
+                    )}
+                    {activeTab === 'cuenta' && patientLoaded && (
                         <CuentaOrdenesTab
                             charges={charges ?? []}
                             chargesTotal={charges_total ?? 0}
@@ -180,20 +236,48 @@ export default function ConsultaIndex({
                         Sin paciente activo
                     </div>
                     <p className="m-0 mb-5 text-muted">
-                        Selecciona un paciente de la cola de turnos para iniciar
-                        la consulta.
+                        {nextWaiting
+                            ? 'Llama al siguiente paciente de la cola para iniciar la consulta.'
+                            : 'No hay pacientes en espera.'}
                     </p>
-                    <button
-                        onClick={() => setShowQueue(true)}
-                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border-0 bg-primary px-4 font-sans text-sm font-medium text-white"
-                    >
-                        ☰ Ver cola de turnos
-                    </button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                        {nextWaiting && (
+                            <button
+                                type="button"
+                                onClick={() => callPatient()}
+                                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border-0 bg-primary px-4 font-sans text-sm font-medium text-white"
+                            >
+                                Llamar a {turnLabel(nextWaiting)} ·{' '}
+                                {nextWaiting.patient.full_name}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setShowQueue(true)}
+                            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-4 font-sans text-sm font-medium"
+                        >
+                            ☰ Ver cola de turnos
+                        </button>
+                    </div>
                 </div>
             )}
 
             {/* Historial clínico */}
-            <HistorialPanel historial={displayedHistorial} />
+            {activeTurn && !patientLoaded ? (
+                <LoadingCard>Cargando historial…</LoadingCard>
+            ) : (
+                <HistorialPanel
+                    historial={activeTurn ? displayedHistorial : []}
+                />
+            )}
+        </div>
+    );
+}
+
+function LoadingCard({ children }: { children: React.ReactNode }) {
+    return (
+        <div className="rounded-2xl border border-card-border bg-white px-6 py-10 text-center text-[13px] text-muted">
+            {children}
         </div>
     );
 }

@@ -11,10 +11,13 @@ import DiagnosticoCie10 from './DiagnosticoCie10';
 export default function NotaClinica({
     turn,
     antecedents,
+    antecedentsLoading = false,
     patientId,
 }: {
     turn: TurnItem;
     antecedents: AntecedentData;
+    /** The patient's data is still on its way: nothing to show or edit yet */
+    antecedentsLoading?: boolean;
     patientId: number;
 }) {
     const pageErrors = usePage().props.errors as
@@ -217,7 +220,10 @@ export default function NotaClinica({
             </div>
 
             {/* Antecedentes */}
+            {/* Mounted again when the data arrives, so its form starts with it */}
             <AntecedentesPanel
+                key={antecedentsLoading ? 'loading' : 'loaded'}
+                loading={antecedentsLoading}
                 antecedents={antecedents}
                 patientId={patientId}
                 turn={turn}

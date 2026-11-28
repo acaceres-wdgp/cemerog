@@ -243,7 +243,64 @@ describe('TableroIndex – patchTurnStatus', () => {
         expect(mockPatch).toHaveBeenCalledWith(
             '/tablero/turnos/42/status',
             { status: 'en_consulta' },
-            { preserveScroll: true },
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('only the next patient of each doctor can be called', () => {
+        renderTablero({
+            turns: [
+                makeTurn({ id: 1, turn_number: 1, patient_name: 'Ana Uno' }),
+                makeTurn({ id: 2, turn_number: 2, patient_name: 'Beto Dos' }),
+                makeTurn({
+                    id: 3,
+                    turn_number: 3,
+                    doctor_id: 2,
+                    patient_name: 'Cris Tres',
+                }),
+            ],
+        });
+
+        const [ana, beto, cris] = screen.getAllByRole('button', {
+            name: 'Llamar',
+        });
+        expect(ana).toBeEnabled();
+        expect(beto).toBeDisabled();
+        expect(beto).toHaveAttribute(
+            'title',
+            'Solo se puede llamar al siguiente de la cola del médico (T-01)',
+        );
+        expect(cris).toBeEnabled();
+    });
+
+    it('nobody can be called while the doctor has a patient in consultation', () => {
+        renderTablero({
+            turns: [
+                makeTurn({ id: 1, turn_number: 1, status: 'en_consulta' }),
+                makeTurn({ id: 2, turn_number: 2 }),
+            ],
+        });
+
+        const llamar = screen.getByRole('button', { name: 'Llamar' });
+        expect(llamar).toBeDisabled();
+        expect(llamar).toHaveAttribute(
+            'title',
+            'El médico tiene en consulta a T-01; debe terminar esa atención primero',
+        );
+        fireEvent.click(llamar);
+        expect(mockPatch).not.toHaveBeenCalled();
+    });
+
+    it('shows the refusal of the server as a toast', () => {
+        renderTablero({ turns: [makeTurn({ id: 42 })] });
+        fireEvent.click(screen.getByRole('button', { name: 'Llamar' }));
+
+        const options = mockPatch.mock.calls[0][2];
+        options.onError({
+            status: 'El médico ya tiene un paciente en consulta (T-01).',
+        });
+        expect(mockToastError).toHaveBeenCalledWith(
+            'El médico ya tiene un paciente en consulta (T-01).',
         );
     });
 
@@ -269,7 +326,7 @@ describe('TableroIndex – patchTurnStatus', () => {
         expect(mockPatch).toHaveBeenCalledWith(
             '/tablero/turnos/7/status',
             { status: 'no_asistio' },
-            { preserveScroll: true },
+            expect.objectContaining({ preserveScroll: true }),
         );
     });
 });

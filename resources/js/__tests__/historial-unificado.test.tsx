@@ -100,6 +100,30 @@ const otherConsulta: ClinicalEntry = {
     motivo_consulta: 'Fiebre',
 };
 
+const imagenEntry: ClinicalEntry = {
+    type: 'imagen',
+    date: '2026-09-12T08:00:00',
+    mine: false,
+    doctor: doctorB,
+    imaging: {
+        number: 'I-0002',
+        name: 'Radiografía de tórax PA',
+        findings: 'Campos pulmonares sin infiltrados.',
+        conclusion: 'Tórax sin alteraciones.',
+        signed_at: '12/09/2026 08:30',
+        signed_by: 'Lic. Ramírez',
+        attachments: [],
+    },
+};
+
+const laboratorioEntry: ClinicalEntry = {
+    type: 'laboratorio',
+    date: '2026-09-11T08:00:00',
+    mine: true,
+    doctor,
+    lab: { number: 'L-0003', tests: ['Glucosa en ayunas'], results: [] },
+};
+
 // ─── Type filter: Recetas ──────────────────────────────────────────────────────
 
 describe('HistorialPanel – type filter', () => {
@@ -125,6 +149,39 @@ describe('HistorialPanel – type filter', () => {
         );
         expect(screen.getByText('Dolor de cabeza')).toBeTruthy();
         expect(screen.queryByText('Amoxicilina 500mg')).toBeNull();
+    });
+});
+
+describe('HistorialPanel – Análisis e imágenes filter', () => {
+    it('lists the lab and imaging studies only', () => {
+        render(
+            <HistorialPanel
+                historial={[
+                    consultaEntry,
+                    recetaEntry,
+                    imagenEntry,
+                    laboratorioEntry,
+                ]}
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: /análisis e imágenes/i }),
+        );
+        expect(screen.queryByText(/Disponible cuando/)).toBeNull();
+        expect(screen.getByText('Radiografía de tórax PA')).toBeTruthy();
+        expect(screen.getByText('Glucosa en ayunas')).toBeTruthy();
+        expect(screen.queryByText('Dolor de cabeza')).toBeNull();
+        expect(screen.queryByText('Amoxicilina 500mg')).toBeNull();
+    });
+
+    it('says so when the patient has no studies', () => {
+        render(<HistorialPanel historial={[consultaEntry]} />);
+        fireEvent.click(
+            screen.getByRole('button', { name: /análisis e imágenes/i }),
+        );
+        expect(
+            screen.getByText('Sin registros para el filtro seleccionado.'),
+        ).toBeTruthy();
     });
 });
 

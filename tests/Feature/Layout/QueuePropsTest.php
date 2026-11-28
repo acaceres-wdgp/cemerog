@@ -361,3 +361,58 @@ test('usuario sin doctor vinculado recibe queue null en la respuesta inicial', f
     // No doctor → queue is null (eager, not deferred)
     expect($page['props']['queue'] ?? null)->toBeNull();
 });
+
+// ─── The doctor picks whom to attend from their queue ────────────────────────
+
+/** @return array{0: User, 1: Doctor} */
+function doctorUser(): array
+{
+    $user = User::factory()->create();
+    $user->assignRole('medico');
+    $doctor = Doctor::factory()->create(['specialty_id' => Specialty::factory()->create()->id, 'user_id' => $user->id]);
+
+    return [$user, $doctor];
+}
+
+test('el médico llama a un paciente de su cola fuera de orden; los demás conservan turno y orden', function () {
+    [$user, $doctor] = doctorUser();
+    $first = Turn::factory()->create(['doctor_id' => $doctor->id, 'turn_number' => 1, 'turn_order' => 10]);
+    $second = Turn::factory()->create(['doctor_id' => $doctor->id, 'turn_number' => 2, 'turn_order' => 20]);
+    $third = Turn::factory()->create(['doctor_id' => $doctor->id, 'turn_number' => 3, 'turn_order' => 30]);
+
+    $this->actingAs($user)
+        ->post(route('turnos.call-next'), ['turn_id' => $third->id])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($third->fresh()->status)->toBe('en_consulta')
+        ->and($first->fresh()->only('status', 'turn_order'))->toBe(['status' => 'espera', 'turn_order' => 10])
+        ->and($second->fresh()->only('status', 'turn_order'))->toBe(['status' => 'espera', 'turn_order' => 20]);
+});
+
+test('el médico no elige a otro paciente mientras tiene uno en consulta', function () {
+    [$user, $doctor] = doctorUser();
+    Turn::factory()->enConsulta()->create(['doctor_id' => $doctor->id, 'turn_order' => 10]);
+    $waiting = Turn::factory()->create(['doctor_id' => $doctor->id, 'turn_order' => 20]);
+
+    $this->actingAs($user)
+        ->post(route('turnos.call-next'), ['turn_id' => $waiting->id])
+        ->assertSessionHasErrors(['queue']);
+
+    expect($waiting->fresh()->status)->toBe('espera');
+});
+
+test('el médico solo elige un turno en espera de hoy de su propia cola', function (string $case) {
+    [$user, $doctor] = doctorUser();
+    $turn = match ($case) {
+        'de otro médico' => Turn::factory()->create(),
+        'de ayer' => Turn::factory()->create(['doctor_id' => $doctor->id, 'arrived_at' => now()->subDay()]),
+        'ya atendido' => Turn::factory()->create(['doctor_id' => $doctor->id, 'status' => 'atendido']),
+    };
+
+    $this->actingAs($user)
+        ->post(route('turnos.call-next'), ['turn_id' => $turn->id])
+        ->assertSessionHasErrors(['queue' => 'Ese paciente ya no está en espera en tu cola.']);
+
+    expect($turn->fresh()->status)->toBe($turn->status);
+})->with(['de otro médico', 'de ayer', 'ya atendido']);

@@ -2,6 +2,9 @@
  * Characterization tests for consulta/index.tsx.
  * These tests pin the current behavior and must pass before and after the refactor.
  * Do NOT modify without a documented reason.
+ *
+ * BASE_PROPS carries historial_patient since the page only shows history,
+ * antecedents, charges and orders when they belong to the patient on screen.
  */
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -25,6 +28,9 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
         patch: mockRouterPatch,
     },
 }));
+
+const mockToastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: mockToastError } }));
 
 import ConsultaIndex from '@/pages/consulta/index';
 
@@ -84,13 +90,49 @@ const BASE_PROPS = {
     can_attend: true,
     turns_en_consulta: [makeTurn()],
     turns_en_espera: [],
+    historial_patient: {
+        id: 10,
+        full_name: 'María García',
+        age: 35,
+        sex: 'F',
+        allergies: null,
+        antecedents: null,
+    },
 };
+
+const carlosTurn = makeTurn({
+    id: 2,
+    turn_number: 2,
+    status: 'espera',
+    patient: {
+        id: 5,
+        full_name: 'Carlos Pérez',
+        age: 40,
+        sex: 'M',
+        allergies: null,
+    },
+});
+
+const anaTurn = makeTurn({
+    id: 3,
+    turn_number: 3,
+    turn_order: 3,
+    status: 'espera',
+    patient: {
+        id: 6,
+        full_name: 'Ana Ruiz',
+        age: 28,
+        sex: 'F',
+        allergies: null,
+    },
+});
 
 // ─── Queue ─────────────────────────────────────────────────────────────────────
 
 describe('ConsultaIndex – queue', () => {
     beforeEach(() => {
         mockRouterGet.mockClear();
+        mockRouterPost.mockClear();
         mockRouterPatch.mockClear();
     });
 
@@ -148,49 +190,46 @@ describe('ConsultaIndex – queue', () => {
         expect(screen.getByText('Carlos Pérez')).toBeTruthy();
     });
 
-    it('clicking a turn in the queue calls router.get with patient_id', () => {
-        const turnEspera = makeTurn({
-            id: 2,
-            turn_number: 2,
-            turn_order: 2,
-            patient: {
-                id: 5,
-                full_name: 'Carlos Pérez',
-                age: 40,
-                sex: 'M',
-                allergies: null,
-            },
-            doctor: {
-                id: 1,
-                full_name: 'Dr. Rodríguez',
-                specialty: 'Medicina General',
-            },
-            status: 'en_espera',
-        });
+    it('while a patient is in consultation, the waiting ones cannot be opened', () => {
+        render(
+            <ConsultaIndex {...BASE_PROPS} turns_en_espera={[carlosTurn]} />,
+        );
+        fireEvent.click(screen.getByText('☰ Ver cola de turnos'));
+        const carlos = screen.getByRole('button', { name: /Carlos Pérez/ });
+        expect(carlos).toBeDisabled();
+        expect(carlos).toHaveAttribute(
+            'title',
+            'Termina la atención de T-01 (alta, emergencia o ingreso) para llamar al siguiente',
+        );
+        fireEvent.click(carlos);
+        expect(mockRouterGet).not.toHaveBeenCalled();
+        expect(mockRouterPost).not.toHaveBeenCalled();
+    });
+
+    it('the patient in consultation can be opened from the queue', () => {
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        fireEvent.click(screen.getByText('☰ Ver cola de turnos'));
+        expect(
+            screen.getByRole('button', { name: /María García/ }),
+        ).toBeEnabled();
+    });
+
+    it('with nobody in consultation, the doctor calls the patient picked in the queue', () => {
         render(
             <ConsultaIndex
                 can_attend={true}
-                turns_en_consulta={[makeTurn()]}
-                turns_en_espera={[turnEspera]}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn, anaTurn]}
             />,
         );
-        fireEvent.click(screen.getByText('☰ Ver cola de turnos'));
-        fireEvent.click(screen.getByText('Carlos Pérez'));
-        expect(mockRouterGet).toHaveBeenCalledWith(
-            '/consulta',
-            { patient_id: '5' },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                only: [
-                    'historial',
-                    'historial_patient',
-                    'charges',
-                    'charges_total',
-                    'lab_orders',
-                    'imaging_orders',
-                ],
-            },
+        fireEvent.click(screen.getAllByText('☰ Ver cola de turnos')[0]);
+        const ana = screen.getByRole('button', { name: /^T-03\s*Ana Ruiz/ });
+        expect(ana).toBeEnabled();
+        fireEvent.click(ana);
+        expect(mockRouterPost).toHaveBeenCalledWith(
+            '/turnos/llamar-siguiente',
+            { turn_id: 3 },
+            expect.objectContaining({ preserveScroll: true }),
         );
     });
 
@@ -221,6 +260,56 @@ describe('ConsultaIndex – sin paciente activo', () => {
             />,
         );
         expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+    });
+
+    it('offers to call the next patient', () => {
+        mockRouterPost.mockClear();
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn, anaTurn]}
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Llamar a T-02 · Carlos Pérez',
+            }),
+        );
+        expect(mockRouterPost).toHaveBeenCalledWith(
+            '/turnos/llamar-siguiente',
+            {},
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('shows the refusal of the server as a toast', () => {
+        mockRouterPost.mockClear();
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn]}
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Llamar a T-02/ }));
+        mockRouterPost.mock.calls[0][2].onError({
+            queue: 'No hay pacientes en espera.',
+        });
+        expect(mockToastError).toHaveBeenCalledWith(
+            'No hay pacientes en espera.',
+        );
+    });
+
+    it('without anyone waiting there is nobody to call', () => {
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[]}
+            />,
+        );
+        expect(screen.queryByRole('button', { name: /Llamar a/ })).toBeNull();
     });
 });
 
@@ -565,5 +654,220 @@ describe('ConsultaIndex – feet range warning', () => {
             target: { value: '5' },
         });
         expect(screen.queryByText('1–7 ft')).toBeNull();
+    });
+});
+
+// ─── Data of the active patient ──────────────────────────────────────────────
+// The history, antecedents, charges and orders shown must always be the ones
+// of the patient on screen: a mismatch could lead a doctor to save another
+// patient's antecedents or to miss the real history.
+
+const PATIENT_PROPS = [
+    'historial',
+    'historial_patient',
+    'charges',
+    'charges_total',
+    'lab_orders',
+    'imaging_orders',
+];
+
+const makePatientData = (id: number, personales: string | null = null) => ({
+    id,
+    full_name: id === 10 ? 'María García' : 'Carlos Pérez',
+    age: 35,
+    sex: 'F',
+    allergies: null,
+    antecedents: {
+        personales,
+        quirurgicos: null,
+        medicamentos: null,
+        familiares: null,
+        alergias: null,
+    },
+});
+
+const makeCharge = (description: string) => ({
+    id: 1,
+    type: 'servicio',
+    description,
+    quantity: 1,
+    unit_price: 50000,
+    total: 50000,
+    doctor_fee: null,
+    doctor_id: null,
+    doctor_name: null,
+});
+
+describe('ConsultaIndex – data of the active patient', () => {
+    beforeEach(() => {
+        mockRouterGet.mockClear();
+        mockRouterPost.mockClear();
+        mockRouterPatch.mockClear();
+    });
+
+    it('shows the patient called with «Llamar siguiente» without reloading', () => {
+        const { rerender } = render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[makeTurn({ status: 'espera' })]}
+            />,
+        );
+        expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+
+        rerender(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[makeTurn()]}
+                turns_en_espera={[]}
+            />,
+        );
+        expect(screen.queryByText('Sin paciente activo')).toBeNull();
+        expect(screen.getAllByText('María García').length).toBeGreaterThan(0);
+    });
+
+    it('after the discharge, the discharged patient is not requested', () => {
+        const { rerender } = render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                historial_patient={makePatientData(10)}
+            />,
+        );
+        rerender(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[carlosTurn]}
+                historial_patient={undefined}
+            />,
+        );
+        expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+        expect(mockRouterGet).not.toHaveBeenCalled();
+    });
+
+    it('requests all the data of the active patient when it is not loaded', () => {
+        render(<ConsultaIndex {...BASE_PROPS} historial_patient={undefined} />);
+        expect(mockRouterGet).toHaveBeenCalledTimes(1);
+        expect(mockRouterGet).toHaveBeenCalledWith(
+            '/consulta',
+            { patient_id: '10' },
+            expect.objectContaining({ only: PATIENT_PROPS }),
+        );
+    });
+
+    it('requests nothing when the loaded data is of the active patient', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                historial_patient={makePatientData(10)}
+            />,
+        );
+        expect(mockRouterGet).not.toHaveBeenCalled();
+    });
+
+    it('does not request again and again when the patient is not found', () => {
+        const props = { ...BASE_PROPS, historial_patient: undefined };
+        const { rerender } = render(<ConsultaIndex {...props} />);
+        rerender(<ConsultaIndex {...props} historial={[]} />);
+        rerender(<ConsultaIndex {...props} historial={[]} charges={[]} />);
+        expect(mockRouterGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('«Cargar próximo paciente» waits until the attention in course ends', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                turns_en_espera={[carlosTurn]}
+                historial_patient={makePatientData(10)}
+            />,
+        );
+        const next = screen.getByRole('button', {
+            name: /Cargar próximo paciente/i,
+        });
+        expect(next).toBeDisabled();
+        fireEvent.click(next);
+        expect(mockRouterGet).not.toHaveBeenCalled();
+        expect(mockRouterPost).not.toHaveBeenCalled();
+    });
+
+    it('a waiting patient in the URL is not opened: the one in consultation is', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                turns_en_espera={[carlosTurn]}
+                historial_patient={makePatientData(5)}
+            />,
+        );
+        expect(screen.getAllByText('María García').length).toBeGreaterThan(0);
+        expect(mockRouterGet).toHaveBeenCalledWith(
+            '/consulta',
+            { patient_id: '10' },
+            expect.objectContaining({ only: PATIENT_PROPS }),
+        );
+    });
+
+    it('never shows the history of another patient', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                historial={[makeHistorial()]}
+                historial_patient={makePatientData(5)}
+            />,
+        );
+        expect(screen.queryByText('Dolor de cabeza')).toBeNull();
+        expect(screen.getByText('Cargando historial…')).toBeTruthy();
+    });
+
+    it('shows no history when there is no patient on screen', () => {
+        render(
+            <ConsultaIndex
+                can_attend={true}
+                turns_en_consulta={[]}
+                turns_en_espera={[]}
+                historial={[makeHistorial()]}
+                historial_patient={makePatientData(5)}
+            />,
+        );
+        expect(screen.getByText('Sin paciente activo')).toBeTruthy();
+        expect(screen.queryByText('Dolor de cabeza')).toBeNull();
+    });
+
+    it('never shows the charges of another patient', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                charges={[makeCharge('Consulta de Carlos')]}
+                charges_total={50000}
+                historial_patient={makePatientData(5)}
+            />,
+        );
+        fireEvent.click(screen.getByText('Órdenes y cargos'));
+        expect(screen.queryByText('Consulta de Carlos')).toBeNull();
+        expect(screen.getByText('Cargando órdenes y cargos…')).toBeTruthy();
+    });
+
+    it('never offers to edit the antecedents of another patient', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                historial_patient={makePatientData(5, 'HTA de Carlos')}
+            />,
+        );
+        expect(screen.queryByText('HTA de Carlos')).toBeNull();
+        expect(screen.queryByText('Editar')).toBeNull();
+    });
+
+    it('the antecedents form starts with the data of the patient once it arrives', () => {
+        const { rerender } = render(
+            <ConsultaIndex {...BASE_PROPS} historial_patient={undefined} />,
+        );
+        rerender(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                historial_patient={makePatientData(10, 'Asma')}
+            />,
+        );
+        fireEvent.click(screen.getByText('Editar'));
+        expect(screen.getByDisplayValue('Asma')).toBeTruthy();
     });
 });

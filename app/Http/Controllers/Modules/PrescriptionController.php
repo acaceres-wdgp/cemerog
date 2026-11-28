@@ -133,8 +133,8 @@ class PrescriptionController extends Controller
 
     private function checkDischargelock(Turn $turn): void
     {
-        if (! $turn->isOpenToday()) {
-            abort(403, 'La receta solo puede modificarse en un turno abierto del día.');
+        if (! $turn->isInConsultationToday()) {
+            abort(403, 'La receta solo se escribe mientras el paciente está en consulta.');
         }
 
         if ($turn->discharge !== null) {

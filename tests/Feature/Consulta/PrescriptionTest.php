@@ -297,3 +297,24 @@ test('medico without active doctor gets 403 on print route', function () {
         ->get("/consulta/recetas/{$prescription->id}/imprimir")
         ->assertForbidden();
 });
+
+test('no prescription is written for a patient still waiting', function () {
+    $this->turn->update(['status' => 'espera']);
+
+    $this->actingAs($this->user)
+        ->postJson("/consulta/turnos/{$this->turn->id}/receta", [
+            'items' => [[
+                'position' => 1,
+                'medication' => 'Amoxicilina 500mg',
+                'route' => 'oral',
+                'dose' => '1 cápsula',
+                'frequency' => 'Cada 8 horas',
+                'duration_days' => 7,
+                'is_continuous' => false,
+                'quantity' => 21,
+            ]],
+        ])
+        ->assertForbidden();
+
+    expect(Prescription::count())->toBe(0);
+});

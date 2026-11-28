@@ -17,7 +17,6 @@ use App\Support\Toast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class TurnosController extends Controller
 {
@@ -105,8 +104,10 @@ class TurnosController extends Controller
     }
 
     /**
-     * Advance the next waiting turn (lowest turn_order) for the authenticated
-     * doctor's queue to "en_consulta". Only available to users with a linked doctor.
+     * Advance a waiting turn of the authenticated doctor's queue to "en_consulta":
+     * the one the doctor picks (`turn_id`, any order; the rest keep their place)
+     * or else the next one (lowest turn_order). Only available to users with a
+     * linked doctor.
      */
     public function callNext(Request $request): RedirectResponse|JsonResponse
     {
@@ -116,30 +117,32 @@ class TurnosController extends Controller
         abort_unless($user->doctor !== null, 403);
 
         $doctorId = $user->doctor->id;
-        $today = Carbon::today();
 
         // Prevent calling the next patient if one is already in consultation
-        $inConsulta = Turn::where('doctor_id', $doctorId)
-            ->where('status', 'en_consulta')
-            ->whereDate('arrived_at', $today)
-            ->first();
+        $inConsulta = Turn::inConsultationFor($doctorId);
 
         if ($inConsulta !== null) {
-            $label = 'T-'.str_pad((string) $inConsulta->turn_number, 2, '0', STR_PAD_LEFT);
-
             return back()->withErrors([
-                'queue' => "Ya tienes un paciente en consulta ({$label}). Termina la consulta antes de llamar al siguiente.",
+                'queue' => "Ya tienes un paciente en consulta ({$inConsulta->label()}). Termina la consulta antes de llamar al siguiente.",
             ]);
         }
 
-        $next = Turn::where('doctor_id', $doctorId)
-            ->where('status', 'espera')
-            ->whereDate('arrived_at', $today)
-            ->orderBy('turn_order')
-            ->first();
+        if ($request->filled('turn_id')) {
+            $next = Turn::where('id', $request->integer('turn_id'))
+                ->where('doctor_id', $doctorId)
+                ->where('status', 'espera')
+                ->whereDate('arrived_at', today())
+                ->first();
 
-        if ($next === null) {
-            return back()->withErrors(['queue' => 'No hay pacientes en espera.']);
+            if ($next === null) {
+                return back()->withErrors(['queue' => 'Ese paciente ya no está en espera en tu cola.']);
+            }
+        } else {
+            $next = Turn::nextWaitingFor($doctorId);
+
+            if ($next === null) {
+                return back()->withErrors(['queue' => 'No hay pacientes en espera.']);
+            }
         }
 
         $next->update(['status' => 'en_consulta']);

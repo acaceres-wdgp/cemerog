@@ -9,6 +9,26 @@ interface TurnosPanelProps {
     onReorder: (id: number, dir: 'up' | 'down') => void;
 }
 
+const turnLabel = (t: TurnRow) => `T-${String(t.turn_number).padStart(2, '0')}`;
+
+/**
+ * A doctor attends one patient at a time and in queue order: only the first
+ * waiting turn of a doctor with nobody in consultation can be called.
+ * Returns why a turn cannot be called, or null when it can.
+ */
+function callBlockedReason(turns: TurnRow[], turn: TurnRow): string | null {
+    const ofDoctor = turns.filter((t) => t.doctor_id === turn.doctor_id);
+    const inConsultation = ofDoctor.find((t) => t.status === 'en_consulta');
+    if (inConsultation) {
+        return `El médico tiene en consulta a ${turnLabel(inConsultation)}; debe terminar esa atención primero`;
+    }
+    const next = ofDoctor.find((t) => t.status === 'espera');
+    if (next && next.id !== turn.id) {
+        return `Solo se puede llamar al siguiente de la cola del médico (${turnLabel(next)})`;
+    }
+    return null;
+}
+
 const TURN_TABS_STATIC = [
     { key: 'todas', label: 'Todas' },
     { key: 'espera', label: 'En espera' },
@@ -175,17 +195,18 @@ export function TurnosPanel({
                                                     >
                                                         ↓
                                                     </button>
-                                                    <button
-                                                        onClick={() =>
+                                                    <CallButton
+                                                        blockedReason={callBlockedReason(
+                                                            turns,
+                                                            r,
+                                                        )}
+                                                        onCall={() =>
                                                             onPatchStatus(
                                                                 r.id,
                                                                 'en_consulta',
                                                             )
                                                         }
-                                                        className="h-[28px] cursor-pointer rounded-[7px] border-0 bg-consulta-dot px-[10px] font-[inherit] text-xs font-medium text-white"
-                                                    >
-                                                        Llamar
-                                                    </button>
+                                                    />
                                                     <button
                                                         onClick={() =>
                                                             onPatchStatus(
@@ -209,5 +230,24 @@ export function TurnosPanel({
                 </table>
             </div>
         </div>
+    );
+}
+
+function CallButton({
+    blockedReason,
+    onCall,
+}: {
+    blockedReason: string | null;
+    onCall: () => void;
+}) {
+    return (
+        <button
+            onClick={onCall}
+            disabled={blockedReason !== null}
+            title={blockedReason ?? undefined}
+            className="h-[28px] cursor-pointer rounded-[7px] border-0 bg-consulta-dot px-[10px] font-[inherit] text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+        >
+            Llamar
+        </button>
     );
 }

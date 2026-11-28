@@ -169,6 +169,7 @@ test('store consultation redirects with flash success', function () {
 // ─── Historial ────────────────────────────────────────────────────────────────
 
 test('index loads historial when patient_id is provided', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
     Consultation::factory()->count(3)->create([
         'patient_id' => $this->patient->id,
         'doctor_id' => $this->doctor->id,
@@ -184,6 +185,73 @@ test('index loads historial when patient_id is provided', function () {
             ->where('historial.0.doctor.specialty', 'Medicina General')
             ->has('historial_patient')
         );
+});
+
+test('index without patient_id loads the patient in consultation', function () {
+    Turn::factory()->create([
+        'doctor_id' => $this->doctor->id,
+        'patient_id' => $this->patient->id,
+        'status' => 'en_consulta',
+        'arrived_at' => now(),
+    ]);
+    Consultation::factory()->count(2)->create([
+        'patient_id' => $this->patient->id,
+        'doctor_id' => $this->doctor->id,
+    ]);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('historial_patient.id', $this->patient->id)
+            ->has('historial', 2)
+        );
+});
+
+test('index without patient_id and nobody in consultation loads no patient', function () {
+    Turn::factory()->create([
+        'doctor_id' => $this->doctor->id,
+        'patient_id' => $this->patient->id,
+        'status' => 'espera',
+        'arrived_at' => now(),
+    ]);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('historial_patient', null)
+            ->has('historial', 0)
+        );
+});
+
+test('patient_id picks among the patients in consultation', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'turn_order' => 10]);
+    $second = Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 20]);
+
+    $this->actingAs($this->user)
+        ->get("/consulta?patient_id={$second->patient_id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('historial_patient.id', $second->patient_id)
+        );
+});
+
+test('the data of a patient not in consultation is never loaded', function () {
+    Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
+    $waiting = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'turn_order' => 20]);
+    $stranger = Patient::factory()->create();
+    Consultation::factory()->create(['patient_id' => $stranger->id, 'doctor_id' => $this->doctor->id]);
+
+    foreach ([$waiting->patient_id, $stranger->id] as $patientId) {
+        $this->actingAs($this->user)
+            ->get("/consulta?patient_id={$patientId}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('historial_patient.id', $this->patient->id)
+                ->has('historial', 0)
+            );
+    }
 });
 
 // ─── Antecedentes ─────────────────────────────────────────────────────────────
@@ -513,4 +581,26 @@ test('saving twice (create then update) leaves one prescription with new items',
     expect(Prescription::where('turn_id', $turn->id)->count())->toBe(1);
     expect(Prescription::where('turn_id', $turn->id)->first()->general_instructions)->toBe('Actualizado.');
     expect(Prescription::where('turn_id', $turn->id)->first()->items->first()->medication)->toBe('Metronidazol 500mg');
+});
+
+// ─── Only the patient in consultation is attended ─────────────────────────────
+
+test('no note is saved for a patient still waiting', function () {
+    $turn = Turn::factory()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'status' => 'espera']);
+
+    $this->actingAs($this->user)
+        ->post('/consulta', ['turn_id' => $turn->id, 'motivo_consulta' => 'Fiebre'])
+        ->assertForbidden();
+
+    expect(Consultation::count())->toBe(0);
+});
+
+test('the antecedents of a patient still waiting are not edited', function () {
+    Turn::factory()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id, 'status' => 'espera']);
+
+    $this->actingAs($this->user)
+        ->patch("/consulta/antecedentes/{$this->patient->id}", ['personales' => 'HTA'])
+        ->assertForbidden();
+
+    expect(PatientAntecedent::count())->toBe(0);
 });

@@ -156,3 +156,14 @@ test('the lab orders migration can be rolled back', function () {
     $this->artisan('migrate', ['--path' => $path, '--force' => true])->assertSuccessful();
     expect(Schema::hasTable('lab_order_items'))->toBeTrue();
 });
+
+test('no studies are ordered for a patient still waiting', function () {
+    $turn = consultTurn($this->doctor, $this->patient);
+    $turn->update(['status' => 'espera']);
+
+    $this->actingAs($this->medico)
+        ->post("/consulta/turnos/{$turn->id}/estudios", ['lab_test_ids' => [$this->glucosa->id]])
+        ->assertForbidden();
+
+    expect(LabOrder::count())->toBe(0);
+});
