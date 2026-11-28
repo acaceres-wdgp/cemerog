@@ -121,6 +121,14 @@ class TurnosController extends Controller
         // Prevent calling the next patient if one is already in consultation
         $inConsulta = Turn::inConsultationFor($doctorId);
 
+        // The turn picked was already called (e.g. from the Tablero): the page
+        // just has to show it
+        if ($inConsulta !== null && $inConsulta->id === $request->integer('turn_id')) {
+            Toast::success("{$inConsulta->label()} ya fue llamado y está en consulta.");
+
+            return back();
+        }
+
         if ($inConsulta !== null) {
             return back()->withErrors([
                 'queue' => "Ya tienes un paciente en consulta ({$inConsulta->label()}). Termina la consulta antes de llamar al siguiente.",
