@@ -1,46 +1,77 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import { lbToKgTimes10, feetInchesToCm } from '@/lib/units';
-import { AntecedentData, NoteFormData, TurnItem } from '../types';
+import {
+    lbToKgTimes10,
+    feetInchesToCm,
+    kgTimes10ToLb,
+    cmToFeetInches,
+} from '@/lib/units';
+import { AntecedentData, NoteFormData, SavedNote, TurnItem } from '../types';
 import AntecedentesPanel from './AntecedentesPanel';
 import SignosVitales from './SignosVitales';
 import DiagnosticoCie10 from './DiagnosticoCie10';
 
+const text = (v: string | number | null) => (v === null ? '' : String(v));
+
+/** The form of a saved note, back in the units the doctor types */
+function formOf(note: SavedNote | null): NoteFormData {
+    const height = note?.talla ? cmToFeetInches(note.talla) : null;
+    return {
+        motivo_consulta: text(note?.motivo_consulta ?? null),
+        historia_enfermedad: text(note?.historia_enfermedad ?? null),
+        examen_fisico: text(note?.examen_fisico ?? null),
+        plan_tratamiento: text(note?.plan_tratamiento ?? null),
+        presion_arterial: text(note?.presion_arterial ?? null),
+        frecuencia_cardiaca: text(note?.frecuencia_cardiaca ?? null),
+        frecuencia_respiratoria: text(note?.frecuencia_respiratoria ?? null),
+        temp: note?.temp ? String(note.temp / 10) : '',
+        saturacion_o2: text(note?.saturacion_o2 ?? null),
+        glucemia: text(note?.glucemia ?? null),
+        pesoLb: note?.peso ? String(kgTimes10ToLb(note.peso)) : '',
+        tallaPies: height ? String(height.ft) : '',
+        tallaPulgadas: height ? String(height.inches) : '',
+        diagnosticos: note?.diagnosticos ?? [],
+    };
+}
+
 // ─── Clinical Note Form ───────────────────────────────────────────────────────
 
+/**
+ * One note per consultation: it opens with the note already saved for the
+ * turn, and saving again updates it. Tells the page whether there are unsaved
+ * changes, so they are not discarded without asking.
+ */
 export default function NotaClinica({
     turn,
+    savedNote = null,
     antecedents,
     antecedentsLoading = false,
     patientId,
+    onDirtyChange,
 }: {
     turn: TurnItem;
+    savedNote?: SavedNote | null;
     antecedents: AntecedentData;
     /** The patient's data is still on its way: nothing to show or edit yet */
     antecedentsLoading?: boolean;
     patientId: number;
+    onDirtyChange?: (dirty: boolean) => void;
 }) {
     const pageErrors = usePage().props.errors as
         | Partial<{ peso: string; talla: string }>
         | undefined;
 
-    const [form, setForm] = useState<NoteFormData>({
-        motivo_consulta: '',
-        historia_enfermedad: '',
-        examen_fisico: '',
-        plan_tratamiento: '',
-        presion_arterial: '',
-        frecuencia_cardiaca: '',
-        frecuencia_respiratoria: '',
-        temp: '',
-        saturacion_o2: '',
-        glucemia: '',
-        pesoLb: '',
-        tallaPies: '',
-        tallaPulgadas: '',
-        diagnosticos: [],
-    });
+    const [form, setForm] = useState<NoteFormData>(() => formOf(savedNote));
+    // What is saved, to know whether there are changes
+    const [saved, setSaved] = useState(() => JSON.stringify(form));
     const [dxInput, setDxInput] = useState('');
+
+    const dirty = JSON.stringify(form) !== saved || dxInput.trim() !== '';
+    useEffect(() => {
+        onDirtyChange?.(dirty);
+    }, [dirty]);
+    // Leaving the patient: nothing of this note is pending anymore
+    useEffect(() => () => onDirtyChange?.(false), []);
 
     function handleAddDx() {
         const raw = dxInput.trim();
@@ -103,7 +134,8 @@ export default function NotaClinica({
             {
                 preserveState: true,
                 preserveScroll: true,
-                only: ['historial', 'historial_patient'],
+                only: ['historial', 'historial_patient', 'notes'],
+                onSuccess: () => setSaved(JSON.stringify(form)),
             },
         );
     }

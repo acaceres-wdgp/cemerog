@@ -26,6 +26,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     router: {
         get: mockRouterGet,
         post: mockRouterPost,
+        on: () => () => {},
         patch: vi.fn(),
     },
 }));

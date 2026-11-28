@@ -23,6 +23,9 @@ const PATIENT_PROPS = [
     'imaging_orders',
 ];
 
+const DISCARD_NOTE =
+    'Tienes cambios sin guardar en la nota clínica. ¿Descartarlos?';
+
 const turnLabel = (t: TurnItem) =>
     `T-${String(t.turn_number).padStart(2, '0')}`;
 
@@ -54,6 +57,7 @@ export default function ConsultaIndex({
     historial,
     historial_patient,
     prescriptions,
+    notes,
     charges,
     charges_total,
     lab_orders,
@@ -89,6 +93,27 @@ export default function ConsultaIndex({
     }, [turns_en_consulta]);
 
     const nextWaiting = turns_en_espera[0] ?? null;
+
+    // Unsaved changes of the note are not discarded without asking: not when
+    // the attention ends, the patient changes or the doctor leaves Consulta
+    const noteDirty = useRef(false);
+    const confirmDiscard = () =>
+        !noteDirty.current || window.confirm(DISCARD_NOTE);
+    useEffect(() => {
+        const removeListener = router.on('before', (event) => {
+            const { url, method } = event.detail.visit;
+            if (method !== 'get' || url.pathname === '/consulta') return;
+            if (!confirmDiscard()) event.preventDefault();
+        });
+        const onUnload = (e: BeforeUnloadEvent) => {
+            if (noteDirty.current) e.preventDefault();
+        };
+        window.addEventListener('beforeunload', onUnload);
+        return () => {
+            removeListener();
+            window.removeEventListener('beforeunload', onUnload);
+        };
+    }, []);
 
     // The data on screen must be the active patient's: whatever way the patient
     // changed, load all of it. Each patient is requested once, so a patient the
@@ -165,6 +190,8 @@ export default function ConsultaIndex({
                         turnsConsulta={turns_en_consulta}
                         activeTurnId={activeTurn?.id ?? null}
                         onSelect={(t) => {
+                            if (t.id !== activeTurn?.id && !confirmDiscard())
+                                return;
                             requestedPatient.current = null;
                             setActiveTurn(t);
                             setShowQueue(false);
@@ -188,21 +215,26 @@ export default function ConsultaIndex({
                         setActiveTab={setActiveTab}
                         turn={activeTurn}
                         turnsEnEspera={turns_en_espera}
+                        confirmDiscard={confirmDiscard}
                     />
 
-                    {/* NOTA */}
-                    {activeTab === 'nota' && (
+                    {/* NOTA and RECETA stay mounted while switching tabs, so
+                        what is typed and not saved yet is kept */}
+                    <div hidden={activeTab !== 'nota'}>
                         <NotaClinica
-                            key={activeTurn.patient.id}
+                            key={activeTurn.id}
                             turn={activeTurn}
+                            savedNote={notes?.[activeTurn.id] ?? null}
                             antecedents={patientLoaded ? antecedents : null}
                             antecedentsLoading={!patientLoaded}
                             patientId={activeTurn.patient.id}
+                            onDirtyChange={(dirty) => {
+                                noteDirty.current = dirty;
+                            }}
                         />
-                    )}
+                    </div>
 
-                    {/* RECETA */}
-                    {activeTab === 'receta' && (
+                    <div hidden={activeTab !== 'receta'}>
                         <RecetaTab
                             key={activeTurn.id}
                             turn={activeTurn}
@@ -213,7 +245,7 @@ export default function ConsultaIndex({
                             }
                             isDischargedTurn={false}
                         />
-                    )}
+                    </div>
 
                     {/* CUENTA */}
                     {activeTab === 'cuenta' && !patientLoaded && (

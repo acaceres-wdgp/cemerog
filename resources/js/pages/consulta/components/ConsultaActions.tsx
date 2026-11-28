@@ -75,12 +75,15 @@ export default function ConsultaActions({
     turn,
     turnsEnEspera,
     onDischargeSuccess,
+    confirmDiscard = () => true,
 }: {
     activeTab: 'nota' | 'receta' | 'cuenta';
     setActiveTab: (tab: 'nota' | 'receta' | 'cuenta') => void;
     turn: TurnItem;
     turnsEnEspera: TurnItem[];
     onDischargeSuccess?: () => void;
+    /** Discharge, emergency and admission end the attention: unsaved work is lost */
+    confirmDiscard?: () => boolean;
 }) {
     const [ordering, setOrdering] = useState(false);
     const [toEmergency, setToEmergency] = useState(false);
@@ -133,7 +136,7 @@ export default function ConsultaActions({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setToEmergency(true)}
+                        onClick={() => confirmDiscard() && setToEmergency(true)}
                         aria-label="Pasar a emergencia"
                         className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium whitespace-nowrap text-secondary-fg hover:bg-accent-bg"
                     >
@@ -143,7 +146,9 @@ export default function ConsultaActions({
                     {pageProps.admission_options ? (
                         <button
                             type="button"
-                            onClick={() => setAdmitting(true)}
+                            onClick={() =>
+                                confirmDiscard() && setAdmitting(true)
+                            }
                             aria-label="Ingresar"
                             className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium whitespace-nowrap text-secondary-fg hover:bg-accent-bg"
                         >
@@ -159,7 +164,7 @@ export default function ConsultaActions({
                     )}
                     <button
                         type="button"
-                        onClick={() => setAltaOpen(true)}
+                        onClick={() => confirmDiscard() && setAltaOpen(true)}
                         aria-label="Dar alta médica"
                         className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border-0 bg-primary px-[14px] font-sans text-sm font-medium whitespace-nowrap text-white"
                     >
