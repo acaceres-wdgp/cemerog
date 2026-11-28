@@ -201,13 +201,7 @@ export default function HistorialPanel({
             </div>
 
             {/* List + detail */}
-            {typeFilter === 'analisis' ? (
-                <div className="px-6 py-10 text-center text-muted">
-                    <div className="mb-1 text-[14px] font-semibold text-secondary-fg">
-                        Disponible cuando se implementen Laboratorio e Imágenes
-                    </div>
-                </div>
-            ) : filtered.length === 0 ? (
+            {filtered.length === 0 ? (
                 <div className="px-6 py-10 text-center text-[13px] text-muted">
                     Sin registros para el filtro seleccionado.
                 </div>
