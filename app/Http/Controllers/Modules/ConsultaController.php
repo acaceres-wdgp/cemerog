@@ -85,6 +85,7 @@ class ConsultaController extends Controller
 
         // The saved note of each turn in consultation, to keep editing it
         $notes = Consultation::whereIn('turn_id', $turnsEnConsulta->pluck('id'))
+            ->orderBy('id') // the latest of a turn wins, the one the note updates
             ->get()
             ->mapWithKeys(fn (Consultation $c) => [$c->turn_id => $c->only(self::NOTE_FIELDS)]);
 
@@ -178,8 +179,10 @@ class ConsultaController extends Controller
             ])
             ->all();
 
-        // One note per consultation: saving again updates it; the author is the first one
-        $consultation = Consultation::firstOrNew(['turn_id' => $turn->id]);
+        // One note per consultation: saving again updates it (the latest, for
+        // turns that got several before); the author is the first one
+        $consultation = Consultation::where('turn_id', $turn->id)->latest('id')->first()
+            ?? new Consultation(['turn_id' => $turn->id]);
         $isNew = ! $consultation->exists;
         $consultation->fill($isNew ? $data : collect($data)->except('created_by')->all())->save();
 

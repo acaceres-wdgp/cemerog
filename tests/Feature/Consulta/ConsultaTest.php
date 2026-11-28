@@ -633,3 +633,19 @@ test('the page brings the saved note of each turn in consultation', function () 
             ->where("notes.{$turn->id}.diagnosticos.0.code", 'R51')
         );
 });
+
+test('a turn with several notes from before keeps editing the latest one', function () {
+    $turn = Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
+    $base = ['turn_id' => $turn->id, 'patient_id' => $this->patient->id, 'doctor_id' => $this->doctor->id];
+    $older = Consultation::factory()->create([...$base, 'motivo_consulta' => 'Antigua']);
+    $latest = Consultation::factory()->create([...$base, 'motivo_consulta' => 'Reciente']);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertInertia(fn ($page) => $page->where("notes.{$turn->id}.motivo_consulta", 'Reciente'));
+
+    $this->actingAs($this->user)->post('/consulta', ['turn_id' => $turn->id, 'motivo_consulta' => 'Editada']);
+
+    expect($latest->fresh()->motivo_consulta)->toBe('Editada')
+        ->and($older->fresh()->motivo_consulta)->toBe('Antigua');
+});
