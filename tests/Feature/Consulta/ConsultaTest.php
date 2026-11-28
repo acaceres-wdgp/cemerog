@@ -604,3 +604,48 @@ test('the antecedents of a patient still waiting are not edited', function () {
 
     expect(PatientAntecedent::count())->toBe(0);
 });
+
+// ─── One note per consultation ────────────────────────────────────────────────
+
+test('saving the note again updates it instead of adding another', function () {
+    $turn = Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
+
+    $this->actingAs($this->user)->post('/consulta', ['turn_id' => $turn->id, 'motivo_consulta' => 'Fiebre']);
+    $this->actingAs($this->user)
+        ->post('/consulta', ['turn_id' => $turn->id, 'motivo_consulta' => 'Fiebre de 3 días'])
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Nota clínica actualizada.');
+
+    expect(Consultation::where('turn_id', $turn->id)->pluck('motivo_consulta')->all())->toBe(['Fiebre de 3 días']);
+});
+
+test('the page brings the saved note of each turn in consultation', function () {
+    $turn = Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
+    Consultation::factory()->create([
+        'turn_id' => $turn->id, 'patient_id' => $this->patient->id, 'doctor_id' => $this->doctor->id,
+        'motivo_consulta' => 'Cefalea', 'peso' => 699, 'diagnosticos' => [['code' => 'R51', 'label' => 'Cefalea']],
+    ]);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertInertia(fn ($page) => $page
+            ->where("notes.{$turn->id}.motivo_consulta", 'Cefalea')
+            ->where("notes.{$turn->id}.peso", 699)
+            ->where("notes.{$turn->id}.diagnosticos.0.code", 'R51')
+        );
+});
+
+test('a turn with several notes from before keeps editing the latest one', function () {
+    $turn = Turn::factory()->enConsulta()->create(['doctor_id' => $this->doctor->id, 'patient_id' => $this->patient->id]);
+    $base = ['turn_id' => $turn->id, 'patient_id' => $this->patient->id, 'doctor_id' => $this->doctor->id];
+    $older = Consultation::factory()->create([...$base, 'motivo_consulta' => 'Antigua']);
+    $latest = Consultation::factory()->create([...$base, 'motivo_consulta' => 'Reciente']);
+
+    $this->actingAs($this->user)
+        ->get('/consulta')
+        ->assertInertia(fn ($page) => $page->where("notes.{$turn->id}.motivo_consulta", 'Reciente'));
+
+    $this->actingAs($this->user)->post('/consulta', ['turn_id' => $turn->id, 'motivo_consulta' => 'Editada']);
+
+    expect($latest->fresh()->motivo_consulta)->toBe('Editada')
+        ->and($older->fresh()->motivo_consulta)->toBe('Antigua');
+});

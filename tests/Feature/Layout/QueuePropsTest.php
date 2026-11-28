@@ -416,3 +416,16 @@ test('el médico solo elige un turno en espera de hoy de su propia cola', functi
 
     expect($turn->fresh()->status)->toBe($turn->status);
 })->with(['de otro médico', 'de ayer', 'ya atendido']);
+
+test('elegir el turno que ya está en consulta no es un error: avisa que ya fue llamado', function () {
+    [$user, $doctor] = doctorUser();
+    $turn = Turn::factory()->enConsulta()->create(['doctor_id' => $doctor->id, 'turn_number' => 9]);
+
+    $this->actingAs($user)
+        ->post(route('turnos.call-next'), ['turn_id' => $turn->id])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'T-09 ya fue llamado y está en consulta.');
+
+    expect($turn->fresh()->status)->toBe('en_consulta');
+});

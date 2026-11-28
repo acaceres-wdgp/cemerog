@@ -34,6 +34,13 @@ use Inertia\Response;
 
 class ConsultaController extends Controller
 {
+    /** The fields of the clinical note the form edits */
+    private const NOTE_FIELDS = [
+        'motivo_consulta', 'historia_enfermedad', 'examen_fisico', 'plan_tratamiento', 'diagnosticos',
+        'peso', 'talla', 'temp', 'presion_arterial', 'frecuencia_cardiaca', 'frecuencia_respiratoria',
+        'saturacion_o2', 'glucemia',
+    ];
+
     public function index(Request $request): Response
     {
         /** @var User $user */
@@ -75,6 +82,12 @@ class ConsultaController extends Controller
             ->mapWithKeys(fn (Prescription $p) => [
                 $p->turn_id => $this->formatPrescriptionForIndex($p),
             ]);
+
+        // The saved note of each turn in consultation, to keep editing it
+        $notes = Consultation::whereIn('turn_id', $turnsEnConsulta->pluck('id'))
+            ->orderBy('id') // the latest of a turn wins, the one the note updates
+            ->get()
+            ->mapWithKeys(fn (Consultation $c) => [$c->turn_id => $c->only(self::NOTE_FIELDS)]);
 
         $historial = [];
         $historialPatient = null;
@@ -138,6 +151,7 @@ class ConsultaController extends Controller
             'historial' => $historial,
             'historial_patient' => $historialPatient,
             'prescriptions' => $prescriptions,
+            'notes' => $notes,
             'charges' => $charges,
             'charges_total' => $chargesTotal,
             'lab_orders' => $labOrders,
@@ -165,7 +179,12 @@ class ConsultaController extends Controller
             ])
             ->all();
 
-        $consultation = Consultation::create($data);
+        // One note per consultation: saving again updates it (the latest, for
+        // turns that got several before); the author is the first one
+        $consultation = Consultation::where('turn_id', $turn->id)->latest('id')->first()
+            ?? new Consultation(['turn_id' => $turn->id]);
+        $isNew = ! $consultation->exists;
+        $consultation->fill($isNew ? $data : collect($data)->except('created_by')->all())->save();
 
         // A prescription saved before the note joins it now; one already
         // joined to an earlier note of the turn keeps it
@@ -173,7 +192,7 @@ class ConsultaController extends Controller
             ->whereNull('consultation_id')
             ->update(['consultation_id' => $consultation->id]);
 
-        Toast::success('Consulta guardada exitosamente.');
+        Toast::success($isNew ? 'Consulta guardada exitosamente.' : 'Nota clínica actualizada.');
 
         return redirect()
             ->to(route('consulta', ['patient_id' => $turn->patient_id]));

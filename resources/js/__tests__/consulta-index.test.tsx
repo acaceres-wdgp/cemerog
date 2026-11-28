@@ -7,16 +7,22 @@
  * antecedents, charges and orders when they belong to the patient on screen.
  */
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { mockRouterGet, mockRouterPost, mockRouterPatch, mockUsePage } =
-    vi.hoisted(() => ({
-        mockRouterGet: vi.fn(),
-        mockRouterPost: vi.fn(),
-        mockRouterPatch: vi.fn(),
-        mockUsePage: vi.fn(() => ({ props: { errors: {} } })),
-    }));
+const {
+    mockRouterGet,
+    mockRouterPost,
+    mockRouterPatch,
+    mockRouterOn,
+    mockUsePage,
+} = vi.hoisted(() => ({
+    mockRouterGet: vi.fn(),
+    mockRouterPost: vi.fn(),
+    mockRouterPatch: vi.fn(),
+    mockRouterOn: vi.fn(() => () => {}),
+    mockUsePage: vi.fn(() => ({ props: { errors: {} } })),
+}));
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
@@ -26,6 +32,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
         get: mockRouterGet,
         post: mockRouterPost,
         patch: mockRouterPatch,
+        on: mockRouterOn,
     },
 }));
 
@@ -503,7 +510,7 @@ describe('ConsultaIndex – pestañas', () => {
 
     it('clicking "Receta" tab shows Receta heading and "1 medicamentos"', () => {
         render(<ConsultaIndex {...BASE_PROPS} />);
-        fireEvent.click(screen.getByText('Receta'));
+        fireEvent.click(screen.getByRole('button', { name: 'Receta' }));
         expect(screen.getByText(/1 medicamentos/)).toBeTruthy();
     });
 
@@ -519,7 +526,7 @@ describe('ConsultaIndex – pestañas', () => {
 describe('ConsultaIndex – receta', () => {
     it('clicking "+ Agregar medicamento" adds a second row', () => {
         render(<ConsultaIndex {...BASE_PROPS} />);
-        fireEvent.click(screen.getByText('Receta'));
+        fireEvent.click(screen.getByRole('button', { name: 'Receta' }));
         expect(screen.getByText(/1 medicamentos/)).toBeTruthy();
 
         fireEvent.click(screen.getByText('+ Agregar medicamento'));
@@ -528,7 +535,7 @@ describe('ConsultaIndex – receta', () => {
 
     it('clicking trash icon removes a row', () => {
         render(<ConsultaIndex {...BASE_PROPS} />);
-        fireEvent.click(screen.getByText('Receta'));
+        fireEvent.click(screen.getByRole('button', { name: 'Receta' }));
 
         // Add a second row first
         fireEvent.click(screen.getByText('+ Agregar medicamento'));
@@ -869,5 +876,151 @@ describe('ConsultaIndex – data of the active patient', () => {
         );
         fireEvent.click(screen.getByText('Editar'));
         expect(screen.getByDisplayValue('Asma')).toBeTruthy();
+    });
+});
+
+// ─── The note is not lost ──────────────────────────────────────────────────────
+
+const typeMotivo = (value: string) =>
+    fireEvent.change(
+        screen
+            .getByText('Motivo de consulta')
+            .closest('label')!
+            .querySelector('textarea')!,
+        { target: { value } },
+    );
+
+const DISCARD = 'Tienes cambios sin guardar en la nota clínica. ¿Descartarlos?';
+
+/** The «before» listener the page registers with the router */
+const beforeListener = () =>
+    (mockRouterOn.mock.calls as unknown as [string, unknown][]).find(
+        (c) => c[0] === 'before',
+    )![1] as (e: {
+        detail: { visit: { url: URL; method: string } };
+        preventDefault: () => void;
+    }) => void;
+
+const visitTo = (path: string, method = 'get') => ({
+    detail: { visit: { url: new URL(`http://cemerog.test${path}`), method } },
+    preventDefault: vi.fn(),
+});
+
+describe('ConsultaIndex – the note is not lost', () => {
+    beforeEach(() => {
+        mockRouterPost.mockClear();
+        mockRouterOn.mockClear();
+        vi.restoreAllMocks();
+    });
+
+    it('opens with the note already saved for the turn', () => {
+        render(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                notes={{
+                    1: {
+                        motivo_consulta: 'Cefalea',
+                        historia_enfermedad: null,
+                        examen_fisico: null,
+                        plan_tratamiento: 'Analgésicos',
+                        diagnosticos: [{ code: 'R51', label: 'Cefalea' }],
+                        peso: 699,
+                        talla: 170,
+                        temp: 375,
+                        presion_arterial: '120/80',
+                        frecuencia_cardiaca: 72,
+                        frecuencia_respiratoria: null,
+                        saturacion_o2: null,
+                        glucemia: null,
+                    },
+                }}
+            />,
+        );
+        expect(screen.getAllByDisplayValue('Cefalea').length).toBeGreaterThan(
+            0,
+        );
+        expect(screen.getByDisplayValue('Analgésicos')).toBeTruthy();
+        expect(screen.getByDisplayValue('154')).toBeTruthy();
+        expect(screen.getByDisplayValue('37.5')).toBeTruthy();
+        expect(screen.getByDisplayValue('120/80')).toBeTruthy();
+        expect(screen.getByText(/R51/)).toBeTruthy();
+    });
+
+    it('keeps the unsaved note when switching tabs', () => {
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor abdominal');
+        fireEvent.click(screen.getByRole('button', { name: 'Receta' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Nota clínica' }));
+        expect(screen.getByDisplayValue('Dolor abdominal')).toBeTruthy();
+    });
+
+    it('asks before the discharge discards an unsaved note', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor abdominal');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Dar alta médica' }),
+        );
+        expect(confirm).toHaveBeenCalledWith(DISCARD);
+        expect(screen.queryByText('Confirmar alta')).toBeNull();
+    });
+
+    it('asks before sending to emergency with an unsaved note', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor torácico');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Pasar a emergencia' }),
+        );
+        expect(confirm).toHaveBeenCalledWith(DISCARD);
+    });
+
+    it('does not ask when the note has no changes', () => {
+        const confirm = vi.spyOn(window, 'confirm');
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Dar alta médica' }),
+        );
+        expect(confirm).not.toHaveBeenCalled();
+        expect(screen.getByText('Confirmar alta')).toBeTruthy();
+    });
+
+    it('does not ask once the note is saved', () => {
+        const confirm = vi.spyOn(window, 'confirm');
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor abdominal');
+        fireEvent.click(screen.getByText('✓ Guardar nota'));
+        act(() => {
+            mockRouterPost.mock.calls[0][2].onSuccess();
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Dar alta médica' }),
+        );
+        expect(confirm).not.toHaveBeenCalled();
+    });
+
+    it('asks before leaving Consulta with an unsaved note', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor abdominal');
+
+        const leaving = visitTo('/inicio');
+        beforeListener()(leaving);
+        expect(confirm).toHaveBeenCalledWith(DISCARD);
+        expect(leaving.preventDefault).toHaveBeenCalled();
+    });
+
+    it('the requests of the page itself are not stopped', () => {
+        const confirm = vi.spyOn(window, 'confirm');
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor abdominal');
+
+        const reload = visitTo('/consulta');
+        beforeListener()(reload);
+        const save = visitTo('/consulta/turnos/1/receta', 'put');
+        beforeListener()(save);
+        expect(confirm).not.toHaveBeenCalled();
+        expect(reload.preventDefault).not.toHaveBeenCalled();
+        expect(save.preventDefault).not.toHaveBeenCalled();
     });
 });

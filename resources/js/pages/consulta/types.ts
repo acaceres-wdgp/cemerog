@@ -143,6 +143,23 @@ export type AccountCharge = {
     doctor_name: string | null;
 };
 
+/** The clinical note saved for a turn, as stored (peso kg×10, talla cm, temp °C×10) */
+export type SavedNote = {
+    motivo_consulta: string | null;
+    historia_enfermedad: string | null;
+    examen_fisico: string | null;
+    plan_tratamiento: string | null;
+    diagnosticos: Diagnostico[] | null;
+    peso: number | null;
+    talla: number | null;
+    temp: number | null;
+    presion_arterial: string | null;
+    frecuencia_cardiaca: number | null;
+    frecuencia_respiratoria: number | null;
+    saturacion_o2: number | null;
+    glucemia: number | null;
+};
+
 export type Props = {
     can_attend: boolean;
     turns_en_consulta: TurnItem[];
@@ -150,6 +167,8 @@ export type Props = {
     historial?: ClinicalEntry[];
     historial_patient?: PatientInfo & { antecedents: AntecedentData };
     prescriptions?: Record<number, PrescriptionData>;
+    /** The saved note of each turn in consultation, by turn id */
+    notes?: Record<number, SavedNote>;
     charges?: AccountCharge[];
     charges_total?: number;
     lab_orders?: LabOrderSummary[];
