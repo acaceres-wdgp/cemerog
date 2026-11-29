@@ -3,7 +3,9 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Pencil, Plus } from 'lucide-react';
 import EmptyState from '@/components/cemerog/EmptyState';
 import SegmentedControl from '@/components/cemerog/SegmentedControl';
-import HistorialPanel from '@/pages/consulta/components/HistorialPanel';
+import HistorialPanel, {
+    isStudy,
+} from '@/pages/consulta/components/HistorialPanel';
 import { pacientes, registro } from '@/routes';
 import { show as showPaciente } from '@/routes/pacientes';
 import { edit as editPaciente } from '@/routes/registro/pacientes';
@@ -31,6 +33,9 @@ export default function PacienteShow(props: ProfileProps) {
             .permissions ?? [];
     const canRegister = permissions.includes('module.registro.access');
 
+    // Validated lab results and signed imaging reports, from the history
+    const estudios = historial.filter(isStudy);
+
     const setTab = (next: ProfileTab) => {
         router.get(
             showPaciente.url({ patient: patient.id }),
@@ -47,7 +52,11 @@ export default function PacienteShow(props: ProfileProps) {
             count: historial.length,
         },
         { value: 'recetas', label: 'Recetas', count: recetas.length },
-        { value: 'estudios', label: 'Análisis e imágenes', count: 0 },
+        {
+            value: 'estudios',
+            label: 'Análisis e imágenes',
+            count: estudios.length,
+        },
         ...(finanzas
             ? [
                   {
@@ -141,14 +150,22 @@ export default function PacienteShow(props: ProfileProps) {
                 <RecetasTab recetas={recetas} canPrint={can_print} />
             )}
 
-            {tab === 'estudios' && (
-                <div className="rounded-2xl border border-card-border bg-white py-6">
-                    <EmptyState
-                        title="Sin análisis ni imágenes"
-                        description="Disponible cuando se implementen Laboratorio e Imágenes."
+            {tab === 'estudios' &&
+                (estudios.length > 0 ? (
+                    <HistorialPanel
+                        historial={estudios}
+                        canPrint={can_print}
+                        showFilters={false}
+                        title="Análisis e imágenes"
                     />
-                </div>
-            )}
+                ) : (
+                    <div className="rounded-2xl border border-card-border bg-white py-6">
+                        <EmptyState
+                            title="Sin análisis ni imágenes"
+                            description="Aquí aparecen los resultados de laboratorio validados y los informes de imágenes firmados."
+                        />
+                    </div>
+                ))}
 
             {tab === 'finanzas' && finanzas && (
                 <FinanzasTab
