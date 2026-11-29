@@ -14,15 +14,32 @@ const WORDS: Record<string, number> = {
     cuatro: 4,
     cinco: 5,
     seis: 6,
+    siete: 7,
+    ocho: 8,
+    nueve: 9,
+    diez: 10,
+    once: 11,
+    doce: 12,
+    veinticuatro: 24,
+};
+
+/** Abbreviations doctors write for the doses per day */
+const ABBREVIATIONS: Record<string, number> = {
+    od: 1,
+    qd: 1,
+    bid: 2,
+    tid: 3,
+    qid: 4,
 };
 
 /**
- * Units measured by volume or weight are not counted as pieces. Only the unit
- * right after the amount counts, joined or not: «500mg» and «5 ml» are not
- * pieces, «1 tableta de 500 mg» is one tablet.
+ * Units measured by volume or weight are not counted as pieces, nor a spoon of
+ * syrup or units of insulin: what is dispensed is the bottle or the vial. Only
+ * the unit right after the amount counts, joined or not: «500mg», «5 ml» and
+ * «1 gramo» are not pieces, «1 tableta de 500 mg» is one tablet.
  */
 const NOT_COUNTABLE =
-    /^\s*(ml|cc|mg|mcg|g|gr|l|ui|u|gotas?|puff|puffs|inhalaciones?)(?![a-z])/;
+    /^\s*(ml|cc|mg|mcg|g|gr|l|ui|u|gotas?|puffs?|inhalaciones?|gramos?|miligramos?|microgramos?|mililitros?|cucharadas?|cucharaditas?|unidad|unidades)(?![a-z])/;
 
 const normalize = (s: string) =>
     s
@@ -55,22 +72,31 @@ function leadingNumber(text: string): { value: number; rest: string } | null {
         : null;
 }
 
-/** «cada 8 horas» → 3, «2 veces al día» → 2, «diario» → 1; null if irregular */
+/**
+ * «cada 8 horas» or «cada ocho horas» → 3, «2 veces al día» or «3 veces
+ * diarias» → 2 and 3, «diario» or «todos los días» → 1, «BID» → 2; null if
+ * irregular («cada 5 horas», «según necesidad»)
+ */
 export function dosesPerDay(frequency: string): number | null {
     const f = normalize(frequency);
     if (f === '') return null;
 
-    const hours = f.match(/(?:cada|c\/)\s*(\d+)\s*(?:h|hr|hrs|hora|horas)\b/);
+    const abbreviation = ABBREVIATIONS[f.replace(/\./g, '')];
+    if (abbreviation !== undefined) return abbreviation;
+
+    const hours = f.match(/(?:cada|c\/)\s*(\S+?)\s*(?:h|hr|hrs|hora|horas)\b/);
     if (hours) {
-        const n = Number(hours[1]);
-        return n > 0 && 24 % n === 0 ? 24 / n : null;
+        const n = leadingNumber(hours[1]);
+        return n !== null && n.rest === '' && n.value > 0 && 24 % n.value === 0
+            ? 24 / n.value
+            : null;
     }
     const times = f.match(/^(\S+)\s+vez|^(\S+)\s+veces/);
-    if (times && /(al|por|cada)\s+dia/.test(f)) {
+    if (times && /(al|por|cada|en el)\s+dia|diari[ao]s?\b/.test(f)) {
         return leadingNumber(times[1] ?? times[2])?.value ?? null;
     }
     if (
-        /^(diario|diaria|cada dia|cada noche|cada manana|al dia|una vez)$/.test(
+        /^(diario|diaria|diariamente|todos los dias|cada dia|cada noche|cada manana|al dia|una vez)$/.test(
             f,
         )
     ) {
@@ -105,4 +131,28 @@ export function computeQuantity(line: {
     if (days < 1 || perDose === null || !perDay) return null;
 
     return Math.ceil(perDose * perDay * days);
+}
+
+type QuantityLine = Parameters<typeof computeQuantity>[0];
+
+/**
+ * Why the quantity of a line was not computed, so the doctor knows what to
+ * write; null when it is computed or nothing is typed yet
+ */
+export function quantityHint(line: QuantityLine): string | null {
+    if (line.dose.trim() === '' && line.frequency.trim() === '') return null;
+    if (computeQuantity(line) !== null) return null;
+    if (line.is_continuous) return 'Tratamiento continuo: escribe la cantidad.';
+
+    if (line.dose.trim() !== '' && unitsPerDose(line.dose) === null) {
+        const amount = leadingNumber(normalize(line.dose));
+        return amount !== null && NOT_COUNTABLE.test(amount.rest)
+            ? 'Dosis en ml, mg o gotas: escribe la cantidad a despachar.'
+            : 'Escribe la dosis con número, p. ej. «1 cápsula».';
+    }
+    if (line.frequency.trim() !== '' && !dosesPerDay(line.frequency)) {
+        return 'Frecuencia no reconocida; usa p. ej. «cada 8 horas» o «2 veces al día».';
+    }
+
+    return line.duration_days.trim() === '' ? 'Faltan los días.' : null;
 }
