@@ -63,7 +63,6 @@ test('admin gets the profile with every prop, finances included', function () {
             ->has('atenciones')
             ->has('historial')
             ->has('recetas')
-            ->has('estudios')
             ->whereNot('finanzas', null)
             ->where('tab', 'resumen')
         );

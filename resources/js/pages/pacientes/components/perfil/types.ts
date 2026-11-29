@@ -132,7 +132,6 @@ export type ProfileProps = {
     atenciones: PaginatedAttentions;
     historial: ClinicalEntry[];
     recetas: ProfilePrescription[];
-    estudios: never[];
     finanzas: Finanzas | null;
     can_print: boolean;
     tab: ProfileTab;

@@ -51,6 +51,7 @@ import type {
     Finanzas,
     ProfileProps,
 } from '@/pages/pacientes/components/perfil/types';
+import type { ClinicalEntry } from '@/pages/consulta/types';
 
 const finanzas: Finanzas = {
     cuentas: [
@@ -117,7 +118,6 @@ function makeProps(overrides: Partial<ProfileProps> = {}): ProfileProps {
         },
         historial: [],
         recetas: [],
-        estudios: [],
         finanzas: null,
         can_print: true,
         tab: 'resumen',
@@ -145,6 +145,40 @@ const receta = {
             quantity: 21,
         },
     ],
+};
+
+const doctor = { id: 1, full_name: 'Dr. Pérez', specialty: 'Medicina General' };
+
+const consulta: ClinicalEntry = {
+    type: 'consulta',
+    date: '2026-10-30T10:00:00-04:00',
+    mine: true,
+    doctor,
+    motivo_consulta: 'Dolor de cabeza',
+};
+
+const laboratorio: ClinicalEntry = {
+    type: 'laboratorio',
+    date: '2026-10-29T08:00:00-04:00',
+    mine: true,
+    doctor,
+    lab: { number: 'L-0003', tests: ['Glucosa en ayunas'], results: [] },
+};
+
+const imagen: ClinicalEntry = {
+    type: 'imagen',
+    date: '2026-10-28T08:00:00-04:00',
+    mine: true,
+    doctor,
+    imaging: {
+        number: 'I-0002',
+        name: 'Radiografía de tórax PA',
+        findings: 'Campos pulmonares sin infiltrados.',
+        conclusion: 'Tórax sin alteraciones.',
+        signed_at: '28/10/2026 08:30',
+        signed_by: 'Lic. Ramírez',
+        attachments: [],
+    },
 };
 
 describe('PacienteShow', () => {
@@ -229,6 +263,47 @@ describe('PacienteShow', () => {
             screen.queryByRole('button', { name: /Notas clínicas/ }),
         ).toBeNull();
         expect(screen.queryByRole('button', { name: /Míos/ })).toBeNull();
+    });
+
+    it('«Análisis e imágenes» lists the lab results and imaging reports only', () => {
+        render(
+            <PacienteShow
+                {...makeProps({
+                    tab: 'estudios',
+                    historial: [consulta, laboratorio, imagen],
+                })}
+            />,
+        );
+
+        expect(screen.getByText('Glucosa en ayunas')).toBeTruthy();
+        expect(screen.getByText('Radiografía de tórax PA')).toBeTruthy();
+        expect(screen.queryByText('Dolor de cabeza')).toBeNull();
+        expect(screen.queryByText(/Disponible cuando/)).toBeNull();
+    });
+
+    it('«Análisis e imágenes» counts the studies of the patient', () => {
+        render(
+            <PacienteShow
+                {...makeProps({ historial: [consulta, laboratorio, imagen] })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('tab', { name: /Análisis e imágenes/ })
+                .textContent,
+        ).toBe('Análisis e imágenes2');
+    });
+
+    it('«Análisis e imágenes» says so when the patient has no studies', () => {
+        render(
+            <PacienteShow
+                {...makeProps({ tab: 'estudios', historial: [consulta] })}
+            />,
+        );
+
+        expect(screen.getByText('Sin análisis ni imágenes')).toBeTruthy();
+        expect(screen.queryByText(/Disponible cuando/)).toBeNull();
+        expect(screen.queryByText('Dolor de cabeza')).toBeNull();
     });
 
     it('hides Editar datos and Nueva atención without Registro access', () => {

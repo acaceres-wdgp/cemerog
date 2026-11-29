@@ -43,8 +43,6 @@ class BuildPatientProfile
             'atenciones' => $this->attentions($patient),
             'historial' => $this->buildClinicalHistory->handle($patient, $viewer->doctor),
             'recetas' => $this->prescriptions($patient),
-            // TODO(lab): análisis e imágenes cuando existan Laboratorio e Imágenes
-            'estudios' => [],
             'finanzas' => $this->canSeeFinances($viewer) ? $this->finances($patient) : null,
             'can_print' => $viewer->canAttendPatients(),
         ];

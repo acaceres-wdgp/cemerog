@@ -11,6 +11,11 @@ type OwnerFilter = 'all' | 'mine' | 'other';
 
 const LAB_IMAGE_TYPES: ClinicalEntryType[] = ['laboratorio', 'imagen'];
 
+/** A lab result or an imaging report */
+export function isStudy(e: ClinicalEntry): boolean {
+    return LAB_IMAGE_TYPES.includes(e.type);
+}
+
 /** A standalone prescription, or a consultation note that carries one */
 function hasPrescription(e: ClinicalEntry): boolean {
     return e.type === 'receta' || (e.type === 'consulta' && !!e.prescription);
@@ -24,8 +29,7 @@ function applyFilters(
     return entries.filter((e) => {
         if (typeFilter === 'consulta' && e.type !== 'consulta') return false;
         if (typeFilter === 'receta' && !hasPrescription(e)) return false;
-        if (typeFilter === 'analisis' && !LAB_IMAGE_TYPES.includes(e.type))
-            return false;
+        if (typeFilter === 'analisis' && !isStudy(e)) return false;
         if (ownerFilter === 'mine' && !e.mine) return false;
         if (ownerFilter === 'other' && e.mine) return false;
         return true;
@@ -77,9 +81,11 @@ export default function HistorialPanel({
     historial,
     canPrint = true,
     showFilters = true,
+    title = 'Historial en la clínica',
 }: {
     historial: ClinicalEntry[];
     canPrint?: boolean;
+    title?: string;
     /** The patient profile has its own tabs, so it hides these filters */
     showFilters?: boolean;
 }) {
@@ -91,9 +97,7 @@ export default function HistorialPanel({
 
     const countConsulta = historial.filter((e) => e.type === 'consulta').length;
     const countReceta = historial.filter(hasPrescription).length;
-    const countAnalisis = historial.filter((e) =>
-        LAB_IMAGE_TYPES.includes(e.type),
-    ).length;
+    const countAnalisis = historial.filter(isStudy).length;
 
     const filtered = applyFilters(historial, typeFilter, ownerFilter);
 
@@ -118,7 +122,7 @@ export default function HistorialPanel({
             <div className="mt-2 overflow-hidden rounded-[14px] border border-card-border bg-white">
                 <div className="border-b border-divider px-5 py-[14px]">
                     <div className="font-serif text-[16px] font-semibold text-text-heading">
-                        Historial en la clínica
+                        {title}
                     </div>
                     <div className="text-[13px] text-muted">0 registros</div>
                 </div>
@@ -143,7 +147,7 @@ export default function HistorialPanel({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div className="font-serif text-[16px] font-semibold text-text-heading">
-                            Historial en la clínica
+                            {title}
                         </div>
                         <div className="text-[13px] text-muted">
                             {historial.length} registros
