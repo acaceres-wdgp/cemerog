@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import { conflict } from '@/lib/allergy';
@@ -87,7 +87,19 @@ type Props = {
     turn: TurnItem;
     prescription: PrescriptionData | null;
     isDischargedTurn: boolean;
+    /** Whether there are unsaved changes, so they are not discarded without asking */
+    onDirtyChange?: (dirty: boolean) => void;
 };
+
+/** What a save keeps: the lines with something typed and the instructions */
+function savedForm(rows: RxRow[], instructions: string): string {
+    return JSON.stringify({
+        items: rows
+            .filter((row) => !isBlankRow(row))
+            .map(({ key: _key, quantity_manual: _manual, ...row }) => row),
+        instructions: instructions.trim(),
+    });
+}
 
 // ─── Allergy helpers ─────────────────────────────────────────────────────────
 
@@ -112,6 +124,7 @@ export default function RecetaTab({
     turn,
     prescription,
     isDischargedTurn,
+    onDirtyChange,
 }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string> };
 
@@ -148,7 +161,17 @@ export default function RecetaTab({
     );
     // Comes from the server after every save, so it is always the real id
     const savedPrescriptionId = prescription?.id ?? null;
-    const [isDirty, setIsDirty] = useState(false);
+    // What is saved, to know whether there are changes: undoing one, or an
+    // empty line, leaves nothing to save
+    const [saved, setSaved] = useState(() =>
+        savedForm(rows, generalInstructions),
+    );
+    const isDirty = savedForm(rows, generalInstructions) !== saved;
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+    }, [isDirty]);
+    // Leaving the patient: nothing of this prescription is pending anymore
+    useEffect(() => () => onDirtyChange?.(false), []);
     const [isSaving, setIsSaving] = useState(false);
     // Missing fields are shown once the doctor tries to save
     const [triedToSave, setTriedToSave] = useState(false);
@@ -180,15 +203,12 @@ export default function RecetaTab({
             ? `No se pudo guardar la receta: revisa ${FIELD_LABELS[serverItemError[2]] ?? serverItemError[2]} del medicamento ${Number(serverItemError[1]) + 1}.`
             : null;
 
-    const markDirty = () => setIsDirty(true);
-
     function updateRow(index: number, patch: Partial<RxRow>) {
         setRows((prev) =>
             prev.map((row, i) =>
                 i === index ? withQuantity(row, patch) : row,
             ),
         );
-        markDirty();
     }
 
     function addRow() {
@@ -205,12 +225,10 @@ export default function RecetaTab({
                 quantity: '',
             },
         ]);
-        markDirty();
     }
 
     function removeRow(index: number) {
         setRows((prev) => prev.filter((_, i) => i !== index));
-        markDirty();
     }
 
     function handleSave() {
@@ -241,9 +259,7 @@ export default function RecetaTab({
         const options = {
             preserveState: true,
             preserveScroll: true,
-            onSuccess: () => {
-                setIsDirty(false);
-            },
+            onSuccess: () => setSaved(savedForm(rows, generalInstructions)),
             onFinish: () => setIsSaving(false),
         };
 
@@ -373,7 +389,6 @@ export default function RecetaTab({
                     value={generalInstructions}
                     onChange={(e) => {
                         setGeneralInstructions(e.target.value);
-                        markDirty();
                     }}
                     disabled={isDischargedTurn}
                     rows={3}
