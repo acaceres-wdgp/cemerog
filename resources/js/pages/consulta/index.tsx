@@ -23,8 +23,13 @@ const PATIENT_PROPS = [
     'imaging_orders',
 ];
 
-const DISCARD_NOTE =
-    'Tienes cambios sin guardar en la nota clínica. ¿Descartarlos?';
+/** «Tienes cambios sin guardar en la nota clínica y la receta. ¿Descartarlos?» */
+function discardQuestion(note: boolean, prescription: boolean): string {
+    const what = [note && 'la nota clínica', prescription && 'la receta']
+        .filter(Boolean)
+        .join(' y ');
+    return `Tienes cambios sin guardar en ${what}. ¿Descartarlos?`;
+}
 
 const turnLabel = (t: TurnItem) =>
     `T-${String(t.turn_number).padStart(2, '0')}`;
@@ -94,11 +99,17 @@ export default function ConsultaIndex({
 
     const nextWaiting = turns_en_espera[0] ?? null;
 
-    // Unsaved changes of the note are not discarded without asking: not when
-    // the attention ends, the patient changes or the doctor leaves Consulta
+    // Unsaved changes of the note and the prescription are not discarded
+    // without asking: not when the attention ends, the patient changes or the
+    // doctor leaves Consulta
     const noteDirty = useRef(false);
+    const prescriptionDirty = useRef(false);
+    const hasUnsaved = () => noteDirty.current || prescriptionDirty.current;
     const confirmDiscard = () =>
-        !noteDirty.current || window.confirm(DISCARD_NOTE);
+        !hasUnsaved() ||
+        window.confirm(
+            discardQuestion(noteDirty.current, prescriptionDirty.current),
+        );
     useEffect(() => {
         const removeListener = router.on('before', (event) => {
             const { url, method } = event.detail.visit;
@@ -106,7 +117,7 @@ export default function ConsultaIndex({
             if (!confirmDiscard()) event.preventDefault();
         });
         const onUnload = (e: BeforeUnloadEvent) => {
-            if (noteDirty.current) e.preventDefault();
+            if (hasUnsaved()) e.preventDefault();
         };
         window.addEventListener('beforeunload', onUnload);
         return () => {
@@ -244,6 +255,9 @@ export default function ConsultaIndex({
                                     | undefined) ?? null
                             }
                             isDischargedTurn={false}
+                            onDirtyChange={(dirty) => {
+                                prescriptionDirty.current = dirty;
+                            }}
                         />
                     </div>
 

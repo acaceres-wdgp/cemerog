@@ -2,7 +2,13 @@
  * Tests for the enhanced RecetaTab component.
  */
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+    act,
+    render,
+    screen,
+    waitFor,
+    fireEvent,
+} from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
@@ -229,10 +235,99 @@ describe('RecetaTab – print button', () => {
                 isDischargedTurn={false}
             />,
         );
-        // Mark dirty by clicking add row
-        fireEvent.click(screen.getByText('+ Agregar medicamento'));
+        fireEvent.change(screen.getByLabelText('Medicamento 1'), {
+            target: { value: 'Ibuprofeno 400 mg' },
+        });
         const printButton = screen.getByRole('button', { name: /imprimir/i });
         expect(printButton).toBeDisabled();
+    });
+});
+
+// ─── Unsaved changes ─────────────────────────────────────────────────────────
+
+describe('RecetaTab – unsaved changes', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    const saved = {
+        id: 42,
+        general_instructions: 'Tomar con comida',
+        prescribed_at: '2026-10-27T10:00:00',
+        items: [
+            {
+                id: 1,
+                position: 1,
+                medication: 'Amoxicilina 500 mg',
+                route: 'oral',
+                dose: '1 cápsula',
+                frequency: 'Cada 8 horas',
+                duration_days: 7,
+                is_continuous: false,
+                quantity: 21,
+            },
+        ],
+    };
+
+    const renderSaved = (onDirtyChange = vi.fn()) => {
+        render(
+            <RecetaTab
+                turn={makeTurn()}
+                prescription={saved}
+                isDischargedTurn={false}
+                onDirtyChange={onDirtyChange}
+            />,
+        );
+        return onDirtyChange;
+    };
+
+    it('tells the page when there are changes and when they are undone', () => {
+        const onDirtyChange = renderSaved();
+        const medication = screen.getByLabelText('Medicamento 1');
+
+        fireEvent.change(medication, {
+            target: { value: 'Amoxicilina 875 mg' },
+        });
+        expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+        expect(screen.getByText('Sin guardar')).toBeTruthy();
+
+        fireEvent.change(medication, {
+            target: { value: 'Amoxicilina 500 mg' },
+        });
+        expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+        expect(screen.getByText('Guardado')).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: /imprimir/i }),
+        ).not.toBeDisabled();
+    });
+
+    it('an empty line added is not a change', () => {
+        const onDirtyChange = renderSaved();
+        fireEvent.click(screen.getByText('+ Agregar medicamento'));
+        expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+        expect(screen.getByText('Guardado')).toBeTruthy();
+    });
+
+    it('the general instructions count as a change', () => {
+        const onDirtyChange = renderSaved();
+        fireEvent.change(
+            screen.getByPlaceholderText(
+                'Indicaciones adicionales para el paciente...',
+            ),
+            { target: { value: 'Tomar con abundante agua' } },
+        );
+        expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    });
+
+    it('nothing is pending once it is saved', () => {
+        const onDirtyChange = renderSaved();
+        fireEvent.change(screen.getByLabelText('Medicamento 1'), {
+            target: { value: 'Amoxicilina 875 mg' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
+        act(() => {
+            mockRouterPut.mock.calls[0][2].onSuccess();
+        });
+        expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+        expect(screen.getByText('Guardado')).toBeTruthy();
     });
 });
 

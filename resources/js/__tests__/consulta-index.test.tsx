@@ -1024,3 +1024,58 @@ describe('ConsultaIndex – the note is not lost', () => {
         expect(save.preventDefault).not.toHaveBeenCalled();
     });
 });
+
+describe('ConsultaIndex – the prescription is not lost', () => {
+    beforeEach(() => {
+        mockRouterPost.mockClear();
+        mockRouterOn.mockClear();
+        vi.restoreAllMocks();
+    });
+
+    const typeMedication = (value: string) => {
+        fireEvent.click(screen.getByRole('button', { name: 'Receta' }));
+        fireEvent.change(screen.getByLabelText('Medicamento 1'), {
+            target: { value },
+        });
+    };
+
+    it('asks before the discharge discards an unsaved prescription', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMedication('Ibuprofeno 400 mg');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Dar alta médica' }),
+        );
+        expect(confirm).toHaveBeenCalledWith(
+            'Tienes cambios sin guardar en la receta. ¿Descartarlos?',
+        );
+        expect(screen.queryByText('Confirmar alta')).toBeNull();
+    });
+
+    it('names the note and the prescription when both have changes', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMotivo('Dolor abdominal');
+        typeMedication('Ibuprofeno 400 mg');
+
+        const leaving = visitTo('/inicio');
+        beforeListener()(leaving);
+        expect(confirm).toHaveBeenCalledWith(
+            'Tienes cambios sin guardar en la nota clínica y la receta. ¿Descartarlos?',
+        );
+        expect(leaving.preventDefault).toHaveBeenCalled();
+    });
+
+    it('does not ask when the prescription change was undone', () => {
+        const confirm = vi.spyOn(window, 'confirm');
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        typeMedication('Ibuprofeno 400 mg');
+        fireEvent.change(screen.getByLabelText('Medicamento 1'), {
+            target: { value: '' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Dar alta médica' }),
+        );
+        expect(confirm).not.toHaveBeenCalled();
+    });
+});
