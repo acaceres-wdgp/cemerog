@@ -318,3 +318,34 @@ test('no prescription is written for a patient still waiting', function () {
 
     expect(Prescription::count())->toBe(0);
 });
+
+// ─── Limits ───────────────────────────────────────────────────────────────────
+
+function rxLine(array $overrides = []): array
+{
+    return [
+        'position' => 1, 'medication' => 'Losartán 50 mg', 'route' => 'oral', 'dose' => '1 tableta',
+        'frequency' => 'Cada 24 horas', 'duration_days' => 365, 'is_continuous' => false, 'quantity' => 9999,
+        ...$overrides,
+    ];
+}
+
+test('a prescription takes up to 9 999 units and 365 days', function () {
+    $this->actingAs($this->user)
+        ->postJson("/consulta/turnos/{$this->turn->id}/receta", ['items' => [rxLine()]])
+        ->assertRedirect();
+
+    expect(Prescription::first()->items->first()->only('quantity', 'duration_days'))
+        ->toEqual(['quantity' => 9999, 'duration_days' => 365]);
+});
+
+test('more than 9 999 units or 365 days is refused with a clear message', function () {
+    $this->actingAs($this->user)
+        ->postJson("/consulta/turnos/{$this->turn->id}/receta", ['items' => [rxLine(['quantity' => 10000, 'duration_days' => 366])]])
+        ->assertJsonValidationErrors([
+            'items.0.quantity' => 'La cantidad no puede pasar de 9 999.',
+            'items.0.duration_days' => 'La duración no puede pasar de 365 días.',
+        ]);
+
+    expect(Prescription::count())->toBe(0);
+});

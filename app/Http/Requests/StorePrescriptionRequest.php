@@ -38,9 +38,18 @@ class StorePrescriptionRequest extends FormRequest
             'items.*.route' => ['nullable', 'string', 'max:100'],
             'items.*.dose' => ['required', 'string', 'max:100'],
             'items.*.frequency' => ['required', 'string', 'max:100'],
-            'items.*.duration_days' => ['nullable', 'integer', 'min:1', 'required_if:items.*.is_continuous,false'],
+            'items.*.duration_days' => ['nullable', 'integer', 'min:1', 'max:365', 'required_if:items.*.is_continuous,false'],
             'items.*.is_continuous' => ['required', 'boolean'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:9999'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'items.*.quantity.max' => 'La cantidad no puede pasar de 9 999.',
+            'items.*.duration_days.max' => 'La duración no puede pasar de 365 días.',
         ];
     }
 }

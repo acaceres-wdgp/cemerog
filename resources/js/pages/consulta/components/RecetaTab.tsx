@@ -5,7 +5,7 @@ import { conflict } from '@/lib/allergy';
 import consulta from '@/routes/consulta';
 import { TurnItem, PrescriptionData } from '../types';
 import { buildInstruction } from '../lib/instructionBuilder';
-import { computeQuantity } from '../lib/quantityCalc';
+import { computeQuantity, quantityHint } from '../lib/quantityCalc';
 import { thCls } from '../lib/helpers';
 import RecetaRow from './RecetaRow';
 import AllergyAlert from './AllergyAlert';
@@ -62,6 +62,25 @@ export function missingFields(row: RxRow): (keyof RxRow)[] {
         if (field === 'quantity') return !positive(row.quantity);
         return String(row[field]).trim() === '';
     });
+}
+
+/** The most a line can prescribe; the server refuses more */
+const MAX_QUANTITY = 9999;
+const MAX_DAYS = 365;
+
+/** Fields of a line above what can be prescribed, with the reason */
+export function overLimit(row: RxRow): [keyof RxRow, string][] {
+    const over: [keyof RxRow, string][] = [];
+    if (!row.is_continuous && parseInt(row.duration_days, 10) > MAX_DAYS) {
+        over.push([
+            'duration_days',
+            `la duración no puede pasar de ${MAX_DAYS} días`,
+        ]);
+    }
+    if (parseInt(row.quantity, 10) > MAX_QUANTITY) {
+        over.push(['quantity', 'la cantidad no puede pasar de 9 999']);
+    }
+    return over;
 }
 
 /**
@@ -191,6 +210,15 @@ export default function RecetaTab({
               )
               .filter((line): line is string => line !== null)
         : [];
+    const over = rows.map(overLimit);
+    const overText = triedToSave
+        ? rows.flatMap((row, i) =>
+              over[i].map(
+                  ([, reason]) =>
+                      `${row.medication.trim() || `Medicamento ${i + 1}`}: ${reason}`,
+              ),
+          )
+        : [];
     // A line the server rejected (it should not happen after the check above)
     const serverItemError = Object.keys(errors ?? {})
         .map((key) => key.match(/^items\.(\d+)\.(\w+)$/))
@@ -234,7 +262,13 @@ export default function RecetaTab({
     function handleSave() {
         if (allergyConflict || isSaving) return;
         setTriedToSave(true);
-        if (rows.some((row) => missingFields(row).length > 0)) return;
+        if (
+            rows.some(
+                (row) =>
+                    missingFields(row).length > 0 || overLimit(row).length > 0,
+            )
+        )
+            return;
         setIsSaving(true);
 
         const filled = rows.filter((row) => !isBlankRow(row));
@@ -326,6 +360,22 @@ export default function RecetaTab({
                 </div>
             )}
 
+            {overText.length > 0 && (
+                <div
+                    role="alert"
+                    className="mx-[18px] mb-3 rounded-[10px] border border-error bg-error-bg px-[14px] py-[10px] text-[13px] text-error"
+                >
+                    <div className="font-semibold">
+                        Revisa la receta antes de guardarla:
+                    </div>
+                    <ul className="m-0 mt-1 list-disc pl-5">
+                        {overText.map((line) => (
+                            <li key={line}>{line}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
             {saveError && (
                 <div
                     role="alert"
@@ -359,9 +409,23 @@ export default function RecetaTab({
                                 row={row}
                                 index={i}
                                 disabled={isDischargedTurn}
-                                invalid={triedToSave ? missing[i] : []}
+                                invalid={
+                                    triedToSave
+                                        ? [
+                                              ...missing[i],
+                                              ...over[i].map(
+                                                  ([field]) => field,
+                                              ),
+                                          ]
+                                        : []
+                                }
                                 quantityComputed={
                                     !row.quantity_manual && row.quantity !== ''
+                                }
+                                quantityHint={
+                                    row.quantity === ''
+                                        ? quantityHint(row)
+                                        : null
                                 }
                                 onChange={(patch) => updateRow(i, patch)}
                                 onRemove={() => removeRow(i)}

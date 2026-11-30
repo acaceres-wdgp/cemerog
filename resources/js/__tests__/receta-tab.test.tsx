@@ -146,7 +146,7 @@ describe('RecetaTab – allergy alert', () => {
             />,
         );
 
-        const medInput = screen.getByPlaceholderText('Medicamento');
+        const medInput = screen.getByLabelText('Medicamento 1');
         fireEvent.change(medInput, { target: { value: 'Penicilina 500mg' } });
 
         await waitFor(() => {
@@ -172,7 +172,7 @@ describe('RecetaTab – allergy alert', () => {
             />,
         );
 
-        const medInput = screen.getByPlaceholderText('Medicamento');
+        const medInput = screen.getByLabelText('Medicamento 1');
         fireEvent.change(medInput, { target: { value: 'Penicilina 500mg' } });
 
         await waitFor(() => {
@@ -240,6 +240,105 @@ describe('RecetaTab – print button', () => {
         });
         const printButton = screen.getByRole('button', { name: /imprimir/i });
         expect(printButton).toBeDisabled();
+    });
+});
+
+// ─── Help to fill a line ─────────────────────────────────────────────────────
+
+describe('RecetaTab – help to fill a line', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    const renderEmpty = () =>
+        render(
+            <RecetaTab
+                turn={makeTurn()}
+                prescription={null}
+                isDischargedTurn={false}
+            />,
+        );
+    const type = (label: string, value: string) =>
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    it('the fields show an example', () => {
+        renderEmpty();
+        expect(screen.getByLabelText('Medicamento 1')).toHaveAttribute(
+            'placeholder',
+            'Ej.: Amoxicilina 500 mg',
+        );
+        expect(screen.getByLabelText('Dosis 1')).toHaveAttribute(
+            'placeholder',
+            'Ej.: 1 cápsula',
+        );
+        expect(screen.getByLabelText('Frecuencia 1')).toHaveAttribute(
+            'placeholder',
+            'Ej.: cada 8 horas',
+        );
+    });
+
+    it('says why the quantity was not computed', () => {
+        renderEmpty();
+        type('Dosis 1', '5 ml');
+        type('Frecuencia 1', 'cada 8 horas');
+        type('Duración 1', '7');
+        expect(
+            screen.getByText(
+                'Cantidad: Dosis en ml, mg o gotas: escribe la cantidad a despachar.',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('the reason goes away once the doctor writes the quantity', () => {
+        renderEmpty();
+        type('Dosis 1', '5 ml');
+        type('Frecuencia 1', 'cada 8 horas');
+        type('Duración 1', '7');
+        type('Cantidad 1', '1');
+        expect(screen.queryByText(/Dosis en ml, mg o gotas/)).toBeNull();
+    });
+
+    it('computes it from a frequency written in words', () => {
+        renderEmpty();
+        type('Dosis 1', '1 cápsula');
+        type('Frecuencia 1', 'cada ocho horas');
+        type('Duración 1', '7');
+        expect(screen.getByLabelText('Cantidad 1')).toHaveValue(21);
+        expect(screen.getByText('Calculada')).toBeTruthy();
+    });
+
+    it('does not save more than 9 999 units or 365 days', () => {
+        renderEmpty();
+        type('Medicamento 1', 'Losartán 50 mg');
+        type('Vía 1', 'oral');
+        type('Dosis 1', '1 tableta');
+        type('Frecuencia 1', 'cada 24 horas');
+        type('Duración 1', '400');
+        type('Cantidad 1', '10000');
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
+
+        const alert = screen.getByRole('alert').textContent;
+        expect(alert).toContain(
+            'Losartán 50 mg: la duración no puede pasar de 365 días',
+        );
+        expect(alert).toContain(
+            'Losartán 50 mg: la cantidad no puede pasar de 9 999',
+        );
+        expect(screen.getByLabelText('Cantidad 1')).toHaveAttribute(
+            'aria-invalid',
+            'true',
+        );
+        expect(mockRouterPost).not.toHaveBeenCalled();
+    });
+
+    it('the inputs do not offer more than 9 999 units or 365 days', () => {
+        renderEmpty();
+        expect(screen.getByLabelText('Cantidad 1')).toHaveAttribute(
+            'max',
+            '9999',
+        );
+        expect(screen.getByLabelText('Duración 1')).toHaveAttribute(
+            'max',
+            '365',
+        );
     });
 });
 
