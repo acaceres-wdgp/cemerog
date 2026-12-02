@@ -41,6 +41,8 @@ export type TurnItem = {
     arrived_at: string;
     /** Reason of the visit given on arrival; starts the note's «Motivo» */
     notes?: string | null;
+    /** Studies ordered in this consultation: their indication prints */
+    has_studies?: boolean;
     patient: PatientInfo;
     doctor: DoctorInfo;
 };

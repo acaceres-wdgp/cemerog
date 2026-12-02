@@ -427,6 +427,9 @@ class ConsultaController extends Controller
             'arrived_at' => $turn->arrived_at,
             // Reason of the visit given on arrival (reception or «Atender paciente»)
             'notes' => $turn->notes,
+            // «Imprimir indicación»: studies ordered in this consultation
+            'has_studies' => LabOrder::where('turn_id', $turn->id)->where('status', '!=', 'cancelada')->exists()
+                || ImagingOrder::where('turn_id', $turn->id)->where('status', '!=', 'cancelada')->exists(),
             'patient' => [
                 'id' => $turn->patient->id,
                 'full_name' => $turn->patient->full_name,

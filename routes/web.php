@@ -162,6 +162,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
         Route::get('/pacientes/buscar', [PacientesController::class, 'search'])->name('consulta.pacientes.buscar');
         Route::post('/turnos/{turn}/alta', [ConsultaController::class, 'discharge'])->name('consulta.discharge');
         Route::post('/turnos/{turn}/estudios', [StudyOrderController::class, 'storeFromTurn'])->name('consulta.estudios.store');
+        Route::get('/turnos/{turn}/estudios/imprimir', [StudyOrderController::class, 'printFromTurn'])->name('consulta.estudios.print');
         Route::post('/turnos/{turn}/emergencia', [ConsultaTransferController::class, 'toEmergency'])->name('consulta.emergencia');
         Route::post('/turnos/{turn}/cita', [ConsultaAppointmentController::class, 'store'])->name('consulta.cita');
         Route::patch('/antecedentes/{patient}', [ConsultaController::class, 'updateAntecedents'])->name('consulta.antecedentes');

@@ -9,6 +9,7 @@ import PortalLayout from '@/layouts/portal-layout';
  */
 export const PRINTABLE_PAGES = [
     'consulta/receta-imprimir',
+    'consulta/indicacion-imprimir',
     'lab/imprimir',
     'img/imprimir',
     'caja/factura-imprimir',
