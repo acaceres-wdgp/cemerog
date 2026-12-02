@@ -11,6 +11,7 @@ use App\Http\Controllers\Modules\CajaController;
 use App\Http\Controllers\Modules\CashShiftController;
 use App\Http\Controllers\Modules\CirugiaController;
 use App\Http\Controllers\Modules\CitasController;
+use App\Http\Controllers\Modules\CloseAccountController;
 use App\Http\Controllers\Modules\ConsultaAppointmentController;
 use App\Http\Controllers\Modules\ConsultaController;
 use App\Http\Controllers\Modules\ConsultaTransferController;
@@ -243,6 +244,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
         ->name('caja');
     Route::prefix('/facturacion')->middleware('permission:module.caja.access')->group(function () {
         Route::post('/cuentas/{account}/facturar', [InvoiceController::class, 'store'])->name('caja.invoices.store');
+        Route::post('/cuentas/{account}/cerrar', [CloseAccountController::class, 'store'])->name('caja.accounts.close');
         Route::post('/facturas/{invoice}/anular', [InvoiceController::class, 'void'])->name('caja.invoices.void');
         Route::get('/facturas/{invoice}/imprimir', [InvoiceController::class, 'print'])->name('caja.invoices.print');
         Route::post('/facturas/{invoice}/pagos', [PaymentController::class, 'store'])->name('caja.payments.store');

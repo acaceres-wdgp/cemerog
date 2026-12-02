@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // Turns from previous days that were never called become «No asistió»,
 // so their consultation charge is removed and their daily account closes.
 Schedule::command('cemerog:close-stale-turns')->dailyAt('00:05');
+
+// Then the open accounts with nothing pending go to billing (a forgotten close)
+Schedule::command('cemerog:close-finished-accounts')->dailyAt('00:10');

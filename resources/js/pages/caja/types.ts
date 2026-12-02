@@ -18,6 +18,10 @@ export type BillableAccount = {
     patient: { id: number; full_name: string; expediente_number: string };
     charges: ChargeRow[];
     total: number;
+    /** «En atención»: why it is still open (none: nothing pending) */
+    open_reasons?: string[];
+    /** «En atención» with nothing pending: caja sends it to billing */
+    can_close?: boolean;
 };
 
 export type InvoiceStatus = 'pendiente' | 'pagada' | 'anulada';
