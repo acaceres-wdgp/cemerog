@@ -10,15 +10,14 @@ use App\Models\ResultAccessLog;
 use App\Support\Clinic;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Results portal › access: the code of the invoice plus the patient's birth
- * date (second factor). The error never says which of the two failed; five
- * failures lock the IP and the code for 15 minutes.
+ * Results portal › access: the code of the invoice alone (8 characters of 31
+ * possible: guessing one is out of reach). Five failures lock the IP for
+ * 15 minutes.
  */
 class PortalAccessController extends Controller
 {
@@ -40,39 +39,29 @@ class PortalAccessController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $code = ResultCode::normalize((string) $request->input('code'));
-        $birthDate = $this->parseDate((string) $request->input('birth_date'));
-
         $ipKey = $this->ipKey($request);
-        $codeKey = $code !== null ? 'portal:code:'.ResultAccessCode::hashCode($code) : null;
 
-        if ($this->locked($ipKey, $codeKey)) {
+        if ($this->locked($ipKey)) {
             ResultAccessLog::record($request, 'locked');
 
             return $this->fail('bloqueado');
         }
-        if ($code === null || $birthDate === null) {
+        if ($code === null) {
             return $this->fail('incompleto');
         }
 
-        $access = ResultAccessCode::with('patient')->where('code_hash', ResultAccessCode::hashCode($code))->first();
-        $birthOk = $access !== null && $access->patient->birth_date?->toDateString() === $birthDate->toDateString();
+        $access = ResultAccessCode::where('code_hash', ResultAccessCode::hashCode($code))->first();
 
-        if (! $birthOk) {
+        if ($access === null) {
             RateLimiter::hit($ipKey, self::LOCK_SECONDS);
-            RateLimiter::hit((string) $codeKey, self::LOCK_SECONDS);
-            ResultAccessLog::record($request, 'login_fail', $access?->id);
-            if ($this->locked($ipKey, $codeKey)) {
-                ResultAccessLog::record($request, 'locked', $access?->id);
+            ResultAccessLog::record($request, 'login_fail');
+            if ($this->locked($ipKey)) {
+                ResultAccessLog::record($request, 'locked');
 
                 return $this->fail('bloqueado');
             }
 
-            return $this->fail('datos', [
-                'remaining' => min(
-                    RateLimiter::remaining($ipKey, self::MAX_ATTEMPTS),
-                    RateLimiter::remaining((string) $codeKey, self::MAX_ATTEMPTS),
-                ),
-            ]);
+            return $this->fail('datos', ['remaining' => RateLimiter::remaining($ipKey, self::MAX_ATTEMPTS)]);
         }
 
         if (! $access->isUsable()) {
@@ -85,7 +74,6 @@ class PortalAccessController extends Controller
         }
 
         RateLimiter::clear($ipKey);
-        RateLimiter::clear((string) $codeKey);
         $request->session()->regenerate();
         $request->session()->put('portal.code_id', $access->id);
         $request->session()->put('portal.last_seen', now()->timestamp);
@@ -113,10 +101,9 @@ class PortalAccessController extends Controller
      *
      * @phpstan-impure
      */
-    private function locked(string $ipKey, ?string $codeKey): bool
+    private function locked(string $ipKey): bool
     {
-        return RateLimiter::tooManyAttempts($ipKey, self::MAX_ATTEMPTS)
-            || ($codeKey !== null && RateLimiter::tooManyAttempts($codeKey, self::MAX_ATTEMPTS));
+        return RateLimiter::tooManyAttempts($ipKey, self::MAX_ATTEMPTS);
     }
 
     /** @param  array<string, mixed>  $extra */
@@ -125,15 +112,5 @@ class PortalAccessController extends Controller
         Inertia::flash('access_error', ['type' => $type, ...$extra]);
 
         return redirect()->route('portal');
-    }
-
-    /** DD/MM/AAAA, a real date */
-    private function parseDate(string $value): ?Carbon
-    {
-        if (! preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', trim($value), $m) || ! checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
-            return null;
-        }
-
-        return Carbon::createFromDate((int) $m[3], (int) $m[2], (int) $m[1])->startOfDay();
     }
 }

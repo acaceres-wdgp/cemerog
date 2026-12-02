@@ -565,3 +565,16 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - `bacon/bacon-qr-code` (^3.0) genera el QR como SVG en el servidor. Se usa directo, sin `simplesoftwareio/simple-qrcode`, porque ese paquete solo envuelve a bacon y agrega dependencias.
 
 **Consecuencias:** los PDF se arman sin navegador ni servicios externos, y el QR no depende de ninguna API de terceros.
+
+## ADR-028: Portal de resultados — se entra solo con el código
+
+**Contexto:** el portal pedía el código de la factura y, como segundo factor, la fecha de nacimiento del paciente. La clínica pidió quitar la fecha: a los pacientes les estorba y el código ya va impreso solo en su factura.
+
+**Decisión:**
+
+- `/resultados/acceso` recibe solo el código (se ignora una `birth_date` que mande una página vieja).
+- El código tiene 8 caracteres de un alfabeto de 31 (unos 850 mil millones de combinaciones) y se guarda como hash. Cinco códigos inexistentes desde una IP la bloquean 15 minutos, así que adivinar uno sigue fuera de alcance.
+- Se quita el bloqueo por código: sin fecha no hay intentos fallidos contra un código que existe.
+- El QR de la factura sigue solo llenando el código; el paciente pulsa «Ver mis resultados».
+
+**Consecuencias:** quien tenga la factura (o una foto del código) ve los resultados hasta que el código venza o se revoque. Ante un código expuesto, recepción o caja generan uno nuevo, lo que revoca el anterior.

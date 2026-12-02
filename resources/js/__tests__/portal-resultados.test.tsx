@@ -26,7 +26,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     },
 }));
 
-import { formatBirthDate, formatCode, isComplete } from '@/lib/result-code';
+import { formatCode, isComplete } from '@/lib/result-code';
 import PortalAcceso from '@/pages/portal/acceso';
 import PortalEstudio from '@/pages/portal/estudio';
 import PortalResultados from '@/pages/portal/resultados';
@@ -60,37 +60,29 @@ describe('code and date formatting', () => {
         expect(formatCode('')).toBe('');
     });
 
-    it('formats the birth date as DD/MM/AAAA, digits only', () => {
-        expect(formatBirthDate('21')).toBe('21');
-        expect(formatBirthDate('2105')).toBe('21/05');
-        expect(formatBirthDate('21051992')).toBe('21/05/1992');
-        expect(formatBirthDate('21/05/1992xx9')).toBe('21/05/1992');
-    });
-
-    it('knows when both are complete', () => {
-        expect(isComplete('CMG-7K4P-29XQ', '21/05/1992')).toBe(true);
-        expect(isComplete('CMG-7K4P-29X', '21/05/1992')).toBe(false);
-        expect(isComplete('CMG-7K4P-29XQ', '21/05/19')).toBe(false);
+    it('knows when the code is complete', () => {
+        expect(isComplete('CMG-7K4P-29XQ')).toBe(true);
+        expect(isComplete('7k4p29xq')).toBe(true);
+        expect(isComplete('CMG-7K4P-29X')).toBe(false);
     });
 });
 
 describe('access', () => {
-    it('formats what is typed and sends code and date', () => {
+    it('asks only for the code, formats it and sends it', () => {
         render(<PortalAcceso clinic={clinic} prefill="cmg7k4p29xq" />);
 
-        const code = screen.getByLabelText(/Código de resultados/);
-        expect(code).toHaveValue('CMG-7K4P-29XQ');
-        const date = screen.getByLabelText(/Fecha de nacimiento/);
-        expect(date).toHaveAttribute('inputmode', 'numeric');
-        fireEvent.change(date, { target: { value: '21051992' } });
-        expect(date).toHaveValue('21/05/1992');
+        expect(screen.getByLabelText(/Código de resultados/)).toHaveValue(
+            'CMG-7K4P-29XQ',
+        );
+        expect(screen.queryByLabelText(/Fecha de nacimiento/)).toBeNull();
+        expect(document.body.textContent).not.toContain('nacimiento');
 
         fireEvent.click(
             screen.getByRole('button', { name: 'Ver mis resultados' }),
         );
         expect(mockPost).toHaveBeenCalledWith(
             '/resultados/acceso',
-            { code: 'CMG-7K4P-29XQ', birth_date: '21/05/1992' },
+            { code: 'CMG-7K4P-29XQ' },
             expect.anything(),
         );
         expect(
@@ -106,7 +98,7 @@ describe('access', () => {
         );
 
         expect(screen.getByRole('alert').textContent).toContain(
-            'Faltan datos.',
+            'Código incompleto.',
         );
         expect(mockPost).not.toHaveBeenCalled();
     });
@@ -116,14 +108,14 @@ describe('access', () => {
         render(<PortalAcceso clinic={clinic} />);
 
         expect(screen.getByRole('alert').textContent).toContain(
-            'No encontramos resultados con esos datos.',
+            'No encontramos resultados con ese código.',
         );
         expect(screen.getByRole('alert').textContent).toContain(
             'Te quedan 3 intentos.',
         );
 
-        fireEvent.change(screen.getByLabelText(/Fecha de nacimiento/), {
-            target: { value: '2' },
+        fireEvent.change(screen.getByLabelText(/Código de resultados/), {
+            target: { value: '7' },
         });
         expect(screen.queryByRole('alert')).toBeNull();
     });

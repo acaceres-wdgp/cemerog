@@ -58,8 +58,8 @@ Route::get('/', fn (Request $request, ResolveHomeRoute $resolveHomeRoute) => $re
     : redirect()->route('login'));
 
 // Auth routes
-// Portal de resultados: public, for patients, with its own session (code +
-// birth date) and independent of the staff authentication
+// Portal de resultados: public, for patients, with its own session (the code
+// of the invoice) and independent of the staff authentication
 Route::prefix('/resultados')->middleware('portal.headers')->group(function () {
     Route::get('/', [PortalAccessController::class, 'show'])->name('portal');
     Route::post('/acceso', [PortalAccessController::class, 'store'])->name('portal.access');

@@ -1,6 +1,6 @@
 /**
- * Results portal inputs, formatted as the patient types (as in the design):
- * the code as CMG-XXXX-XXXX and the birth date as DD/MM/AAAA.
+ * Results portal input, formatted as the patient types (as in the design):
+ * the code as CMG-XXXX-XXXX.
  */
 
 /** Uppercase letters and digits only */
@@ -17,16 +17,6 @@ export function formatCode(value: string): string {
     return `CMG-${code.slice(0, 4)}${code.length > 4 ? `-${code.slice(4)}` : ''}`;
 }
 
-/** Digits only, with the slashes added: «21051992» → «21/05/1992» */
-export function formatBirthDate(value: string): string {
-    const d = value.replace(/\D/g, '').slice(0, 8);
-    if (d.length > 4) return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-    if (d.length > 2) return `${d.slice(0, 2)}/${d.slice(2)}`;
-
-    return d;
-}
-
-/** The 8 characters of the code and a full date */
-export const isComplete = (code: string, birthDate: string) =>
-    normalizeCode(code).replace(/^CMG/, '').length === 8 &&
-    /^\d{2}\/\d{2}\/\d{4}$/.test(birthDate);
+/** The 8 characters of the code */
+export const isComplete = (code: string) =>
+    normalizeCode(code).replace(/^CMG/, '').length === 8;

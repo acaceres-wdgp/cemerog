@@ -182,10 +182,10 @@ function portalCode(Account $account, User $by, ?string $plain = null): string
     return 'CMG-'.substr($plain, 0, 4).'-'.substr($plain, 4);
 }
 
-/** Enter the portal with the code and the birth date */
-function portalLogin(string $code, string $birthDate = '21/05/1992'): TestResponse
+/** Enter the portal with the code (the only thing it asks for) */
+function portalLogin(string $code): TestResponse
 {
-    return test()->post('/resultados/acceso', ['code' => $code, 'birth_date' => $birthDate]);
+    return test()->post('/resultados/acceso', ['code' => $code]);
 }
 
 function portalCurrentCode(Account $account): ?ResultAccessCode
