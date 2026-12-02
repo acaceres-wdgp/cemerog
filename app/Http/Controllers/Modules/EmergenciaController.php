@@ -56,9 +56,10 @@ class EmergenciaController extends Controller
             'applications' => $presenter->applications($emergency),
             'catalog' => $emergency->isActive() ? $presenter->catalog() : [],
             'routes' => EmergencyApplicationRequest::ROUTES,
-            'imaging_orders' => ImagingOrder::with(['doctor', 'attachments', 'signer'])->where('emergency_id', $emergency->id)->latest('id')->get()
+            // Also reloaded every few seconds, so the results show up when ready
+            'imaging_orders' => fn (): array => ImagingOrder::with(['doctor', 'attachments', 'signer'])->where('emergency_id', $emergency->id)->latest('id')->get()
                 ->map(fn (ImagingOrder $o): array => app(ImagingPresenter::class)->withReport($o))->values()->all(),
-            'lab_orders' => LabOrder::with('items')->where('emergency_id', $emergency->id)->latest('id')->get()
+            'lab_orders' => fn (): array => LabOrder::with('items')->where('emergency_id', $emergency->id)->latest('id')->get()
                 ->map(fn (LabOrder $o): array => $lab->withResults($o))->values()->all(),
             'lab_catalog' => $emergency->isActive() ? $lab->catalog() : [],
             'imaging_catalog' => $emergency->isActive() ? app(ImagingPresenter::class)->catalog() : [],

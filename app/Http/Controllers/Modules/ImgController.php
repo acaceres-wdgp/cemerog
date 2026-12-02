@@ -127,8 +127,15 @@ class ImgController extends Controller
         return back();
     }
 
-    public function print(ImagingOrder $order, ImagingPresenter $img): Response
+    /** The signed report; the care staff prints it once it is ready */
+    public function print(Request $request, ImagingOrder $order, ImagingPresenter $img): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user->can('module.img.access') || (
+            in_array($order->status, ['listo', 'entregado'], true) && $user->canAny(LabController::CARE_MODULES)
+        ), 403);
+
         return Inertia::render('img/imprimir', [
             'patient' => $img->patient($order->patient),
             'order' => $img->detail($order),
