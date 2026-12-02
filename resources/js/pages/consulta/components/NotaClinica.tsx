@@ -61,7 +61,12 @@ export default function NotaClinica({
         | Partial<{ peso: string; talla: string }>
         | undefined;
 
-    const [form, setForm] = useState<NoteFormData>(() => formOf(savedNote));
+    // A new note starts with the reason given on arrival
+    const [form, setForm] = useState<NoteFormData>(() =>
+        savedNote
+            ? formOf(savedNote)
+            : { ...formOf(null), motivo_consulta: turn.notes ?? '' },
+    );
     // What is saved, to know whether there are changes
     const [saved, setSaved] = useState(() => JSON.stringify(form));
     const [dxInput, setDxInput] = useState('');

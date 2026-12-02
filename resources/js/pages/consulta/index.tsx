@@ -10,6 +10,7 @@ import HistorialPanel from './components/HistorialPanel';
 import RecetaTab from './components/RecetaTab';
 import CuentaOrdenesTab from './components/CuentaOrdenesTab';
 import ConsultaActions from './components/ConsultaActions';
+import AttendPatientDialog from './components/AttendPatientDialog';
 import EmptyState from '@/components/cemerog/EmptyState';
 import type { PrescriptionData } from './types';
 
@@ -79,6 +80,9 @@ export default function ConsultaIndex({
             null,
     );
     const [showQueue, setShowQueue] = useState(false);
+    // «Atender paciente»: a new or existing patient, without the queue
+    const [attending, setAttending] = useState(false);
+    const canAttendNew = turns_en_consulta.length === 0;
     const [activeTab, setActiveTab] = useState<'nota' | 'receta' | 'cuenta'>(
         'nota',
     );
@@ -183,13 +187,28 @@ export default function ConsultaIndex({
                         {turns_en_espera.length} en espera
                     </p>
                 </div>
-                <button
-                    onClick={() => setShowQueue((v) => !v)}
-                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium"
-                >
-                    {showQueue ? '✕ Cerrar cola' : '☰ Ver cola de turnos'}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                    {canAttendNew && (
+                        <button
+                            type="button"
+                            onClick={() => setAttending(true)}
+                            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium"
+                        >
+                            ＋ Atender paciente
+                        </button>
+                    )}
+                    <button
+                        onClick={() => setShowQueue((v) => !v)}
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium"
+                    >
+                        {showQueue ? '✕ Cerrar cola' : '☰ Ver cola de turnos'}
+                    </button>
+                </div>
             </div>
+
+            {attending && (
+                <AttendPatientDialog open onClose={() => setAttending(false)} />
+            )}
 
             {showQueue && (
                 <div className="overflow-hidden rounded-[14px] border border-card-border bg-white">
@@ -283,8 +302,8 @@ export default function ConsultaIndex({
                     </div>
                     <p className="m-0 mb-5 text-muted">
                         {nextWaiting
-                            ? 'Llama al siguiente paciente de la cola para iniciar la consulta.'
-                            : 'No hay pacientes en espera.'}
+                            ? 'Llama al siguiente paciente de la cola o atiende a otro paciente directamente.'
+                            : 'No hay pacientes en espera. Puedes atender a un paciente directamente, nuevo o ya registrado.'}
                     </p>
                     <div className="flex flex-wrap justify-center gap-2">
                         {nextWaiting && (
@@ -303,6 +322,17 @@ export default function ConsultaIndex({
                             className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-4 font-sans text-sm font-medium"
                         >
                             ☰ Ver cola de turnos
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setAttending(true)}
+                            className={
+                                nextWaiting
+                                    ? 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-4 font-sans text-sm font-medium'
+                                    : 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border-0 bg-primary px-4 font-sans text-sm font-medium text-white'
+                            }
+                        >
+                            ＋ Atender paciente
                         </button>
                     </div>
                 </div>

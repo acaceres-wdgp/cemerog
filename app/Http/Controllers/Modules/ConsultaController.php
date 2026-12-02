@@ -364,6 +364,8 @@ class ConsultaController extends Controller
             'turn_order' => $turn->turn_order,
             'status' => $turn->status,
             'arrived_at' => $turn->arrived_at,
+            // Reason of the visit given on arrival (reception or «Atender paciente»)
+            'notes' => $turn->notes,
             'patient' => [
                 'id' => $turn->patient->id,
                 'full_name' => $turn->patient->full_name,
