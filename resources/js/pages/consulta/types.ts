@@ -1,3 +1,4 @@
+import type { UnclosedTurn } from './components/UnclosedConsultations';
 import type {
     ImagingOrderWithReport,
     ImagingReport,
@@ -175,4 +176,6 @@ export type Props = {
     charges_total?: number;
     lab_orders?: LabOrderSummary[];
     imaging_orders?: ImagingOrderWithReport[];
+    /** Consultations left open on earlier days */
+    unclosed_turns?: UnclosedTurn[];
 };

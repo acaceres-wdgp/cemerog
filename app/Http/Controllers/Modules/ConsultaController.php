@@ -159,9 +159,34 @@ class ConsultaController extends Controller
             'charges_total' => $chargesTotal,
             'lab_orders' => $labOrders,
             'imaging_orders' => $imagingOrders,
+            // Consultations left open on earlier days: discharging them closes that day's account
+            'unclosed_turns' => fn (): array => $this->unclosedTurns($doctorId),
             // «Agendar cita»: what the patient already has booked
             'upcoming_appointments' => fn (): array => $this->upcomingAppointments($patientId),
         ]);
+    }
+
+    /**
+     * Turns of the doctor still «en consulta» from an earlier day, oldest first
+     *
+     * @return list<array{id: int, label: string, patient: string, date: string}>
+     */
+    private function unclosedTurns(int $doctorId): array
+    {
+        return Turn::with('patient')
+            ->where('doctor_id', $doctorId)
+            ->where('status', 'en_consulta')
+            ->whereDate('arrived_at', '<', today())
+            ->orderBy('arrived_at')
+            ->get()
+            ->map(fn (Turn $t): array => [
+                'id' => $t->id,
+                'label' => $t->label(),
+                'patient' => $t->patient->full_name,
+                'date' => $t->arrived_at->format('d/m/Y'),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -241,7 +266,8 @@ class ConsultaController extends Controller
             ]);
         }
 
-        if (! $turn->isInConsultationToday()) {
+        // Also a consultation left open on an earlier day (a forgotten discharge)
+        if ($turn->status !== 'en_consulta') {
             abort(403);
         }
 
@@ -266,7 +292,8 @@ class ConsultaController extends Controller
 
             $turn->update(['status' => 'atendido']);
 
-            app(CloseDailyAccountIfDone::class)->handle($patient);
+            // The account of the day of the visit, which may not be today
+            app(CloseDailyAccountIfDone::class)->handle($patient, $turn->arrived_at);
         });
 
         Toast::success('Paciente dado de alta.');

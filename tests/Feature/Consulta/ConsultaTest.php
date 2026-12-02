@@ -363,7 +363,9 @@ test('unauthorized user gets 403 on POST /consulta/turnos/{turn}/alta', function
         ->assertForbidden();
 });
 
-test('alta of a turn from yesterday returns 403', function () {
+// A forgotten discharge: the consultation left open yesterday is closed today
+// (and with it that day's account, see UnclosedConsultationTest)
+test('alta of a turn left in consultation yesterday is allowed', function () {
     $turn = Turn::factory()->create([
         'doctor_id' => $this->doctor->id,
         'patient_id' => $this->patient->id,
@@ -376,7 +378,9 @@ test('alta of a turn from yesterday returns 403', function () {
             'type' => 'recuperado',
             'discharge_diagnosis' => 'Control',
         ])
-        ->assertForbidden();
+        ->assertRedirect('/consulta');
+
+    expect($turn->fresh()->status)->toBe('atendido');
 });
 
 test('alta of an already atendido turn returns 403', function () {
