@@ -42,7 +42,7 @@ export default function ResultsAccessBox({
                     {access.code}
                 </span>
                 <span className="text-[11px] text-muted">
-                    Con tu fecha de nacimiento · válido hasta el{' '}
+                    Entra solo con este código · válido hasta el{' '}
                     {access.expires_on}
                 </span>
             </div>

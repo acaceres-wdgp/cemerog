@@ -50,8 +50,8 @@ export default function ResultCodeDialog({
                             Código de resultados
                         </DialogTitle>
                         <DialogDescription className="text-[13.5px] text-secondary-fg">
-                            El paciente lo usa con su fecha de nacimiento en el
-                            portal de resultados.
+                            El paciente entra con este código al portal de
+                            resultados.
                         </DialogDescription>
                     </div>
                     {code ? (
