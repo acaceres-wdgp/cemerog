@@ -6,6 +6,7 @@ use App\Actions\Img\ManageImagingAttachments;
 use App\Actions\Img\PerformImagingStudy;
 use App\Actions\Img\SaveImagingReport;
 use App\Actions\Patients\SearchPatients;
+use App\Actions\Studies\BillStudyOrders;
 use App\Http\Controllers\Controller;
 use App\Models\ImagingAttachment;
 use App\Models\ImagingOrder;
@@ -36,7 +37,7 @@ class ImgController extends Controller
         $base = ImagingOrder::query()
             ->when(in_array($range, ['7', '30'], true), fn (Builder $b) => $b->where(
                 fn (Builder $w) => $w->where('ordered_at', '>=', now()->subDays((int) $range)->startOfDay())
-                    ->orWhereIn('status', ['ordenada', 'realizado', 'borrador'])
+                    ->orWhereIn('status', ['ordenada', 'facturada', 'realizado', 'borrador'])
             ))
             ->when($q !== '', function (Builder $b) use ($q): void {
                 $b->where(fn (Builder $w) => $w->where('number', 'like', "%{$q}%")
@@ -48,7 +49,7 @@ class ImgController extends Controller
         $page = (clone $base)->with(['patient', 'doctor', 'attachments'])
             ->when($status !== 'todos', fn (Builder $b) => $b->where('status', $status))
             // Pending work first, then the most recent
-            ->orderByRaw("case when status in ('ordenada', 'realizado', 'borrador') then 0 else 1 end")
+            ->orderByRaw("case when status in ('ordenada', 'facturada', 'realizado', 'borrador') then 0 else 1 end")
             ->orderByDesc('ordered_at')
             ->paginate(10)
             ->withQueryString();
@@ -57,7 +58,7 @@ class ImgController extends Controller
             'orders' => collect($page->items())->map(fn (ImagingOrder $o): array => $img->row($o))->all(),
             'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
             'counts' => collect(ImagingOrder::STATUSES)->mapWithKeys(fn (string $s): array => [$s => (int) ($counts[$s] ?? 0)])->all(),
-            'pending' => ImagingOrder::whereIn('status', ['ordenada', 'realizado', 'borrador'])->count(),
+            'pending' => ImagingOrder::whereIn('status', ['ordenada', 'facturada', 'realizado', 'borrador'])->count(),
             'filters' => ['q' => $q, 'rango' => $range, 'estado' => $status],
         ]);
     }
@@ -76,6 +77,18 @@ class ImgController extends Controller
             'order' => $img->detail($order),
             'can_sign' => $this->canSign($request->user()),
         ]);
+    }
+
+    /** «Facturar» a study «Indicado» from Consulta: its own invoice, with the results code */
+    public function bill(Request $request, ImagingOrder $order, BillStudyOrders $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $invoice = $action->handle($order->patient, [], [$order], $user);
+
+        Toast::success("{$order->name} facturado: factura {$invoice->number}. Ya se puede realizar el estudio.");
+
+        return back();
     }
 
     public function perform(Request $request, ImagingOrder $order, PerformImagingStudy $action): RedirectResponse

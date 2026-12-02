@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import { CheckCircle2, Package, Printer, Send, XCircle } from 'lucide-react';
+import {
+    CheckCircle2,
+    Package,
+    Printer,
+    Receipt,
+    Send,
+    XCircle,
+} from 'lucide-react';
+import BillStudyButton from '@/components/lab/BillStudyButton';
 import CancelLabOrderDialog from '@/components/lab/CancelLabOrderDialog';
 import ImgStatusPill from '@/components/img/ImgStatusPill';
 import type { ImagingOrderDetail } from '@/components/img/types';
+import caja from '@/routes/caja';
 import * as orders from '@/routes/img/orders';
 import AttachmentsField from './AttachmentsField';
 
@@ -64,29 +73,58 @@ export default function ReportCard({
                 <p className="m-0 px-5 py-4 text-[14px] text-text-secondary">
                     Orden cancelada: {order.cancel_reason}
                 </p>
-            ) : order.status === 'ordenada' ? (
+            ) : order.status === 'ordenada' || order.status === 'facturada' ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <p className="m-0 text-[13.5px] text-text-secondary">
-                        Al registrar el estudio como realizado se carga a la
-                        cuenta del paciente y se puede redactar el informe.
+                        {order.needs_billing
+                            ? 'Indicado desde Consulta: factúralo para realizarlo. Se emite una factura solo con este estudio, con el código de resultados.'
+                            : order.status === 'facturada'
+                              ? `Facturado${order.invoice ? ` (${order.invoice.number})` : ''}. Al registrarlo como realizado se puede redactar el informe.`
+                              : 'Al registrar el estudio como realizado se carga a la cuenta de la estancia y se puede redactar el informe.'}
                     </p>
-                    <div className="flex gap-2">
-                        <button
-                            type="button"
-                            className={secondary}
-                            onClick={() => setCancelling(true)}
-                        >
-                            <XCircle className="h-4 w-4" />
-                            Cancelar orden
-                        </button>
-                        <button
-                            type="button"
-                            className={primary}
-                            onClick={() => post(orders.perform.url(order.id))}
-                        >
-                            <CheckCircle2 className="h-4 w-4" />
-                            Estudio realizado
-                        </button>
+                    <div className="flex flex-wrap gap-2">
+                        {order.status === 'ordenada' && (
+                            <button
+                                type="button"
+                                className={secondary}
+                                onClick={() => setCancelling(true)}
+                            >
+                                <XCircle className="h-4 w-4" />
+                                Cancelar orden
+                            </button>
+                        )}
+                        {order.invoice && (
+                            <a
+                                href={caja.invoices.print.url(order.invoice.id)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={secondary}
+                            >
+                                <Receipt className="h-4 w-4" />
+                                Imprimir factura
+                            </a>
+                        )}
+                        {order.needs_billing ? (
+                            <BillStudyButton
+                                url={orders.bill.url(order.id)}
+                                patient={patientName}
+                                number={order.number}
+                                total={order.price}
+                                studies={[order.name]}
+                                className={primary}
+                            />
+                        ) : (
+                            <button
+                                type="button"
+                                className={primary}
+                                onClick={() =>
+                                    post(orders.perform.url(order.id))
+                                }
+                            >
+                                <CheckCircle2 className="h-4 w-4" />
+                                Estudio realizado
+                            </button>
+                        )}
                     </div>
                 </div>
             ) : (
@@ -130,7 +168,7 @@ export default function ReportCard({
                 </div>
             )}
 
-            {order.status !== 'ordenada' && order.status !== 'cancelada' && (
+            {!['ordenada', 'facturada', 'cancelada'].includes(order.status) && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider bg-list-row-bg px-5 py-3">
                     <span className="text-[13px] text-text-secondary">
                         {done

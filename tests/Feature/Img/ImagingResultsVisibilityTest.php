@@ -37,6 +37,8 @@ beforeEach(function () {
 function signReport($test): void
 {
     $id = $test->order->id;
+    // From Consulta: billed before it is done
+    $test->actingAs($test->tecnico)->post("/imagenes/ordenes/{$id}/facturar");
     $test->actingAs($test->tecnico)->post("/imagenes/ordenes/{$id}/realizado");
     $test->actingAs($test->tecnico)->post("/imagenes/ordenes/{$id}/adjuntos", ['files' => [UploadedFile::fake()->image('torax.jpg')]]);
     $test->actingAs($test->tecnico)->post("/imagenes/ordenes/{$id}/firmar", [

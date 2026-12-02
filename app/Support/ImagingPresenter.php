@@ -60,6 +60,9 @@ class ImagingPresenter
             'indication' => $order->indication,
             'cancel_reason' => $order->cancel_reason,
             'files_count' => $order->attachments->count(),
+            // «Indicada» from Consulta: imaging bills it before the study
+            'needs_billing' => $order->needsBilling(),
+            'invoice' => ($invoice = $order->billedInvoice()) ? ['id' => $invoice->id, 'number' => $invoice->number] : null,
         ];
     }
 

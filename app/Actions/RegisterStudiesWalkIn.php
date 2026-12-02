@@ -2,14 +2,18 @@
 
 namespace App\Actions;
 
+use App\Actions\Studies\BillStudyOrders;
+use App\Models\ImagingOrder;
+use App\Models\Invoice;
+use App\Models\LabOrder;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
  * A patient who comes only for analyses or imaging: create (or update) the
- * patient and order the studies without consulta. As with every order,
- * nothing is charged until the study is done (ADR-018, ADR-021).
+ * patient, order the studies without consulta and bill them right away, in
+ * a single invoice with the results code, paid in Caja (ADR-030).
  */
 class RegisterStudiesWalkIn
 {
@@ -17,13 +21,14 @@ class RegisterStudiesWalkIn
         private readonly CreatePatient $createPatient,
         private readonly UpdatePatient $updatePatient,
         private readonly OrderStudies $orderStudies,
+        private readonly BillStudyOrders $billStudyOrders,
     ) {}
 
     /**
      * @param  array<string, mixed>  $patientData
      * @param  list<int>  $labTestIds
      * @param  list<int>  $imagingStudyIds
-     * @return array{patient: Patient, numbers: list<string>}
+     * @return array{patient: Patient, numbers: list<string>, invoice: Invoice}
      */
     public function handle(?Patient $patient, array $patientData, array $labTestIds, array $imagingStudyIds, ?string $externalDoctor, User $user): array
     {
@@ -40,7 +45,14 @@ class RegisterStudiesWalkIn
                 $patient, 'externo', ['external_doctor' => $doctor], $labTestIds, $imagingStudyIds, null, $user,
             );
 
-            return ['patient' => $patient, 'numbers' => $numbers];
+            $invoice = $this->billStudyOrders->handle(
+                $patient,
+                LabOrder::whereIn('number', $numbers)->get()->all(),
+                ImagingOrder::whereIn('number', $numbers)->get()->all(),
+                $user,
+            );
+
+            return ['patient' => $patient, 'numbers' => $numbers, 'invoice' => $invoice];
         });
     }
 }

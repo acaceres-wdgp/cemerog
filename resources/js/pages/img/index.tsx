@@ -24,6 +24,7 @@ const RANGES = [
 ];
 const STATUSES: ImagingStatus[] = [
     'ordenada',
+    'facturada',
     'realizado',
     'borrador',
     'listo',
