@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Modules;
 
 use App\Actions\Accounts\AccountHolds;
+use App\Actions\Accounts\AdminCloseAccount;
 use App\Actions\Results\GenerateResultAccessCode;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
@@ -48,7 +49,13 @@ class CajaController extends Controller
             'accounts_in_care' => $inCare->map(function (Account $a) use ($presenter, $holds): array {
                 $reasons = $holds->reasons($a);
 
-                return [...$presenter->account($a), 'open_reasons' => $reasons, 'can_close' => $reasons === []];
+                return [
+                    ...$presenter->account($a),
+                    'open_reasons' => $reasons,
+                    'can_close' => $reasons === [],
+                    // Stuck on an earlier day: an administrator closes it by hand
+                    'admin_closable' => $reasons !== [] && AdminCloseAccount::closable($a),
+                ];
             })->all(),
             'invoices' => $invoices->map(fn (Invoice $i) => $presenter->summary($i))->all(),
             'selected_invoice' => $selected ? [

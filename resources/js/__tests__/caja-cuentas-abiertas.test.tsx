@@ -3,7 +3,7 @@
  * for the ones with nothing pending.
  */
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockPost } = vi.hoisted(() => ({ mockPost: vi.fn() }));
@@ -69,5 +69,64 @@ describe('Cuentas en atención', () => {
             {},
             expect.anything(),
         );
+    });
+});
+
+describe('Cerrar cuenta (administrador)', () => {
+    const stuck: BillableAccount = {
+        ...account,
+        service_date: '03/11/2026',
+        can_close: false,
+        admin_closable: true,
+        open_reasons: [
+            'En espera sin atender: T-02 con Dr Martin Francisco. Se marca «No asistió» en el cierre de la noche.',
+        ],
+    };
+
+    it('only an administrator sees it', () => {
+        render(<AccountPanel canVoid={false} account={stuck} />);
+
+        expect(
+            screen.queryByRole('button', { name: 'Cerrar cuenta' }),
+        ).toBeNull();
+    });
+
+    it('voids an account that was not attended, with a reason', () => {
+        render(<AccountPanel canVoid account={stuck} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cerrar cuenta' }));
+        const dialog = screen.getByRole('dialog', { name: 'Cerrar cuenta' });
+        const submit = () =>
+            within(dialog).getByRole('button', { name: /cuenta$/ });
+        expect(submit()).toBeDisabled();
+
+        fireEvent.click(
+            within(dialog).getByRole('radio', { name: /Anular la cuenta/ }),
+        );
+        fireEvent.change(within(dialog).getByLabelText(/Motivo/), {
+            target: { value: 'Se fue sin ser atendido' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Anular cuenta' }),
+        );
+
+        expect(mockPost).toHaveBeenCalledWith(
+            '/facturacion/cuentas/34/cierre-administrativo',
+            { action: 'anular', reason: 'Se fue sin ser atendido' },
+            expect.anything(),
+        );
+    });
+
+    it('not for an account of today or of an emergency', () => {
+        render(
+            <AccountPanel
+                canVoid
+                account={{ ...stuck, admin_closable: false }}
+            />,
+        );
+
+        expect(
+            screen.queryByRole('button', { name: 'Cerrar cuenta' }),
+        ).toBeNull();
     });
 });

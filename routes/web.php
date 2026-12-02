@@ -3,6 +3,7 @@
 use App\Actions\ResolveHomeRoute;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Modules\AdminCloseAccountController;
 use App\Http\Controllers\Modules\AdminController;
 use App\Http\Controllers\Modules\AdmissionController;
 use App\Http\Controllers\Modules\AlmacenController;
@@ -245,6 +246,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/facturacion')->middleware('permission:module.caja.access')->group(function () {
         Route::post('/cuentas/{account}/facturar', [InvoiceController::class, 'store'])->name('caja.invoices.store');
         Route::post('/cuentas/{account}/cerrar', [CloseAccountController::class, 'store'])->name('caja.accounts.close');
+        Route::post('/cuentas/{account}/cierre-administrativo', [AdminCloseAccountController::class, 'store'])->name('caja.accounts.admin-close');
         Route::post('/facturas/{invoice}/anular', [InvoiceController::class, 'void'])->name('caja.invoices.void');
         Route::get('/facturas/{invoice}/imprimir', [InvoiceController::class, 'print'])->name('caja.invoices.print');
         Route::post('/facturas/{invoice}/pagos', [PaymentController::class, 'store'])->name('caja.payments.store');

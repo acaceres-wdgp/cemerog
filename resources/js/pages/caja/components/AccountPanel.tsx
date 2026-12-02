@@ -5,6 +5,7 @@ import OpenShiftDialog from '@/components/caja/OpenShiftDialog';
 import caja from '@/routes/caja';
 import type { CashShiftProp } from '@/types/global';
 import type { BillableAccount, InvoiceDetail } from '../types';
+import AdminCloseAccountDialog from './AdminCloseAccountDialog';
 import ChargesTable from './ChargesTable';
 import EmitInvoiceDialog from './EmitInvoiceDialog';
 import PaymentDialog from './PaymentDialog';
@@ -19,9 +20,16 @@ type Dialog = 'emit' | 'pay' | 'void' | 'code' | null;
  * «En atención»: why the account is still open, or, with nothing pending
  * (a forgotten close), the way to send it to billing
  */
-function OpenAccountNotice({ account }: { account: BillableAccount }) {
+function OpenAccountNotice({
+    account,
+    isAdmin,
+}: {
+    account: BillableAccount;
+    isAdmin: boolean;
+}) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const [closing, setClosing] = useState(false);
+    const [adminClosing, setAdminClosing] = useState(false);
     const reasons = account.open_reasons ?? [];
 
     if (!account.can_close) {
@@ -42,6 +50,27 @@ function OpenAccountNotice({ account }: { account: BillableAccount }) {
                     <p className="m-0 mt-1 text-error" role="alert">
                         {errors.account}
                     </p>
+                )}
+                {isAdmin && account.admin_closable && (
+                    <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-divider pt-2">
+                        <span>
+                            Es de un día anterior y se quedó abierta. Como
+                            administrador puedes cerrarla.
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => setAdminClosing(true)}
+                            className={secondary}
+                        >
+                            Cerrar cuenta
+                        </button>
+                    </div>
+                )}
+                {adminClosing && (
+                    <AdminCloseAccountDialog
+                        account={account}
+                        onClose={() => setAdminClosing(false)}
+                    />
                 )}
             </div>
         );
@@ -220,7 +249,7 @@ export default function AccountPanel({
             </div>
 
             {account?.status === 'abierta' && (
-                <OpenAccountNotice account={account} />
+                <OpenAccountNotice account={account} isAdmin={canVoid} />
             )}
             {blocked && (
                 <p className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">

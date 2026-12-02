@@ -22,6 +22,8 @@ export type BillableAccount = {
     open_reasons?: string[];
     /** «En atención» with nothing pending: caja sends it to billing */
     can_close?: boolean;
+    /** Stuck on an earlier day: an administrator closes it by hand */
+    admin_closable?: boolean;
 };
 
 export type InvoiceStatus = 'pendiente' | 'pagada' | 'anulada';
