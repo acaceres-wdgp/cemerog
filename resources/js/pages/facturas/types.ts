@@ -1,10 +1,13 @@
 import type { InvoiceDetail, InvoiceStatus } from '@/pages/caja/types';
 
-export type Period = 'hoy' | 'semana' | 'mes' | 'todo';
+export type Period = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 export type StateFilter = InvoiceStatus | 'todas';
 
 export type InvoiceFilters = {
     periodo: Period;
+    /** «rango»: yyyy-MM-dd */
+    desde: string;
+    hasta: string;
     estado: StateFilter;
     area: string;
     condicion: '' | 'contado' | 'credito';

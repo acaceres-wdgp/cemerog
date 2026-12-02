@@ -267,6 +267,9 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::get('/facturas', [FacturasController::class, 'index'])
         ->middleware('permission:module.caja.access')
         ->name('facturas');
+    Route::get('/facturas/exportar', [FacturasController::class, 'export'])
+        ->middleware('permission:module.caja.access')
+        ->name('facturas.export');
 
     Route::get('/cuentas-por-cobrar', [CxcController::class, 'index'])
         ->middleware('permission:module.cxc.access')

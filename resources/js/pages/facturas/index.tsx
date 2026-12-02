@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    FileSpreadsheet,
+    Search,
+} from 'lucide-react';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { facturas } from '@/routes';
+import * as facturasRoutes from '@/routes/facturas';
 import InvoiceDrawer from './components/InvoiceDrawer';
 import InvoiceKpiCards from './components/InvoiceKpiCards';
 import InvoicesTable from './components/InvoicesTable';
@@ -19,6 +25,7 @@ const PERIODS: [Period, string][] = [
     ['semana', '7 días'],
     ['mes', 'Este mes'],
     ['todo', 'Todo'],
+    ['rango', 'Rango'],
 ];
 const STATES: [StateFilter, string][] = [
     ['todas', 'Todas'],
@@ -28,6 +35,8 @@ const STATES: [StateFilter, string][] = [
 ];
 const DEFAULTS: InvoiceFilters = {
     periodo: 'mes',
+    desde: '',
+    hasta: '',
     estado: 'todas',
     area: '',
     condicion: '',
@@ -134,16 +143,60 @@ export default function FacturasIndex({
                             key={key}
                             type="button"
                             aria-pressed={filters.periodo === key}
-                            onClick={() => visit({ periodo: key })}
+                            onClick={() =>
+                                visit({ periodo: key, desde: '', hasta: '' })
+                            }
                             className={segment(filters.periodo === key)}
                         >
                             {label}
                         </button>
                     ))}
                 </div>
+                {filters.periodo === 'rango' && (
+                    <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                        <label className="flex items-center gap-1.5">
+                            <span className="text-text-secondary">Desde</span>
+                            <input
+                                type="date"
+                                aria-label="Desde"
+                                value={filters.desde}
+                                max={filters.hasta || undefined}
+                                onChange={(e) =>
+                                    e.target.value &&
+                                    visit({ desde: e.target.value })
+                                }
+                                className="h-9 rounded-[10px] border border-input-border bg-white px-2 text-[13px]"
+                            />
+                        </label>
+                        <label className="flex items-center gap-1.5">
+                            <span className="text-text-secondary">Hasta</span>
+                            <input
+                                type="date"
+                                aria-label="Hasta"
+                                value={filters.hasta}
+                                min={filters.desde || undefined}
+                                onChange={(e) =>
+                                    e.target.value &&
+                                    visit({ hasta: e.target.value })
+                                }
+                                className="h-9 rounded-[10px] border border-input-border bg-white px-2 text-[13px]"
+                            />
+                        </label>
+                    </div>
+                )}
                 <span className="text-[13px] text-text-secondary">
                     {period_label}
                 </span>
+                <a
+                    href={facturasRoutes.exportMethod.url({
+                        query: queryOf(filters),
+                    })}
+                    download
+                    className="ml-auto inline-flex h-9 items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] text-[13px] font-medium whitespace-nowrap text-text-body hover:bg-accent-bg"
+                >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Exportar a Excel
+                </a>
             </div>
 
             <InvoiceKpiCards kpis={kpis} />
