@@ -7,10 +7,13 @@ import type { ImagingOrderWithReport } from './types';
 export default function ImagingOrderRow({
     order,
     onCancel,
+    aside,
     className = 'border-t border-divider px-[18px] py-3',
 }: {
     order: ImagingOrderWithReport;
     onCancel?: () => void;
+    /** Extra marks under the status (e.g. «Nuevo», «Imprimir») */
+    aside?: React.ReactNode;
     className?: string;
 }) {
     return (
@@ -26,6 +29,7 @@ export default function ImagingOrderRow({
                 </div>
                 <div className="flex flex-none flex-col items-end gap-1">
                     <ImgStatusPill status={order.status} />
+                    {aside}
                     {order.status === 'ordenada' && onCancel && (
                         <button
                             type="button"

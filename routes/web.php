@@ -208,7 +208,6 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/laboratorio')->middleware('permission:module.lab.access')->group(function () {
         Route::get('/', [LabController::class, 'index'])->name('lab');
         Route::get('/ordenes/{order}', [LabController::class, 'show'])->name('lab.orders.show');
-        Route::get('/ordenes/{order}/imprimir', [LabController::class, 'print'])->name('lab.orders.print');
         Route::post('/ordenes/{order}/muestra', [LabController::class, 'sample'])->name('lab.orders.sample');
         Route::post('/ordenes/{order}/resultados', [LabController::class, 'saveResults'])->name('lab.orders.results');
         Route::post('/ordenes/{order}/validar', [LabController::class, 'validateResults'])->name('lab.orders.validate');
@@ -218,7 +217,6 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/imagenes')->middleware('permission:module.img.access')->group(function () {
         Route::get('/', [ImgController::class, 'index'])->name('img');
         Route::get('/ordenes/{order}', [ImgController::class, 'show'])->name('img.orders.show');
-        Route::get('/ordenes/{order}/imprimir', [ImgController::class, 'print'])->name('img.orders.print');
         Route::post('/ordenes/{order}/realizado', [ImgController::class, 'perform'])->name('img.orders.perform');
         Route::post('/ordenes/{order}/informe', [ImgController::class, 'saveReport'])->name('img.orders.report');
         Route::post('/ordenes/{order}/firmar', [ImgController::class, 'sign'])->name('img.orders.sign');
@@ -226,6 +224,9 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
         Route::post('/ordenes/{order}/adjuntos', [ImgController::class, 'upload'])->name('img.orders.attachments');
         Route::delete('/adjuntos/{attachment}', [ImgController::class, 'removeAttachment'])->name('img.attachments.destroy');
     });
+    // Printed by the lab and imaging staff, and from Emergencia once the results are ready
+    Route::get('/laboratorio/ordenes/{order}/imprimir', [LabController::class, 'print'])->name('lab.orders.print');
+    Route::get('/imagenes/ordenes/{order}/imprimir', [ImgController::class, 'print'])->name('img.orders.print');
     // Also from Consulta and Emergencia: cancel an order not performed and see its files
     Route::post('/imagenes/ordenes/{order}/cancelar', [ImgController::class, 'cancel'])->name('img.orders.cancel');
     Route::get('/imagenes/adjuntos/{attachment}', [ImgController::class, 'download'])->name('img.attachments.show');

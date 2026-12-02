@@ -46,7 +46,10 @@ type Props = {
     can_add_instructions?: boolean;
 };
 
-/** How often the instructions are reloaded, so everyone sees new ones */
+/**
+ * How often the instructions and the studies are reloaded, so everyone sees
+ * new instructions and the results as soon as they are ready
+ */
 export const INSTRUCTIONS_POLL_MS = 15_000;
 
 export default function EmergenciaShow({
@@ -66,10 +69,10 @@ export default function EmergenciaShow({
     can_add_instructions = false,
 }: Props) {
     const active = emergency.status === 'activa';
-    // New instructions show up without reloading the page (only that prop)
+    // New instructions and results show up without reloading the page
     usePoll(
         INSTRUCTIONS_POLL_MS,
-        { only: ['instructions'] },
+        { only: ['instructions', 'lab_orders', 'imaging_orders'] },
         { autoStart: active },
     );
     const [moving, setMoving] = useState(false);
@@ -162,6 +165,7 @@ export default function EmergenciaShow({
                         catalog={lab_catalog}
                         imagingCatalog={imaging_catalog}
                         active={active}
+                        live={active}
                     />
                     <section className="rounded-[14px] border border-card-border bg-white px-5 py-4">
                         <div className="flex items-baseline justify-between gap-2">

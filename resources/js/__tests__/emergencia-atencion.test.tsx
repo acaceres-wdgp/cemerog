@@ -154,12 +154,12 @@ describe('Detalle de Emergencia', () => {
         );
     });
 
-    it('reloads only the instructions every 15 seconds while the emergency is active', () => {
+    it('reloads only the instructions and the studies every 15 seconds while the emergency is active', () => {
         mockPoll.mockClear();
         renderShow();
         expect(mockPoll).toHaveBeenCalledWith(
             15000,
-            { only: ['instructions'] },
+            { only: ['instructions', 'lab_orders', 'imaging_orders'] },
             { autoStart: true },
         );
 
@@ -168,7 +168,7 @@ describe('Detalle de Emergencia', () => {
         renderShow({ emergency: { ...emergency, status: 'alta' } });
         expect(mockPoll).toHaveBeenCalledWith(
             15000,
-            { only: ['instructions'] },
+            { only: ['instructions', 'lab_orders', 'imaging_orders'] },
             { autoStart: false },
         );
     });

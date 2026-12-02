@@ -21,6 +21,9 @@ use Inertia\Response;
 /** Laboratorio: queue, results, validation and delivery */
 class LabController extends Controller
 {
+    /** Who looks at a patient's results without working in the lab */
+    public const CARE_MODULES = ['module.consulta.access', 'module.emergencia.access', 'module.internamiento.access'];
+
     /** Who validates the results */
     public const VALIDATOR_ROLES = ['bioanalista', 'administrador'];
 
@@ -102,9 +105,18 @@ class LabController extends Controller
         return back();
     }
 
-    /** Indication before the results, results after the validation */
-    public function print(LabOrder $order, LabPresenter $lab): Response
+    /**
+     * Indication before the results, results after the validation. The care
+     * staff (Consulta, Emergencia, Internamiento) prints only the results.
+     */
+    public function print(Request $request, LabOrder $order, LabPresenter $lab): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user->can('module.lab.access') || (
+            in_array($order->status, ['validada', 'entregada'], true) && $user->canAny(self::CARE_MODULES)
+        ), 403);
+
         return Inertia::render('lab/imprimir', [
             'order' => $lab->detail($order, false),
             'clinic' => Clinic::info(),
