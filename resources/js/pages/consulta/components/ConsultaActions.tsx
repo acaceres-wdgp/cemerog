@@ -4,6 +4,7 @@ import {
     FlaskConical,
     Ambulance,
     BedDouble,
+    CalendarPlus,
     CheckCircle,
     ChevronRight,
 } from 'lucide-react';
@@ -23,6 +24,9 @@ import consulta from '@/routes/consulta';
 import AdmitDialog from '@/components/internamiento/AdmitDialog';
 import type { AdmissionOptions } from '@/components/internamiento/types';
 import AltaMedicaModal from './AltaMedicaModal';
+import ScheduleAppointmentDialog, {
+    type UpcomingAppointment,
+} from './ScheduleAppointmentDialog';
 import ToEmergencyDialog, { type FreeCubicle } from './ToEmergencyDialog';
 import { TurnItem } from '../types';
 
@@ -88,11 +92,13 @@ export default function ConsultaActions({
     const [ordering, setOrdering] = useState(false);
     const [toEmergency, setToEmergency] = useState(false);
     const [admitting, setAdmitting] = useState(false);
+    const [scheduling, setScheduling] = useState(false);
     const pageProps = usePage().props as unknown as {
         lab_catalog?: LabCatalogItem[];
         imaging_catalog?: ImagingCatalogItem[];
         emergency_cubicles?: FreeCubicle[];
         admission_options?: AdmissionOptions | null;
+        upcoming_appointments?: UpcomingAppointment[];
     };
     const labCatalog = pageProps.lab_catalog ?? [];
     const [altaOpen, setAltaOpen] = useState(false);
@@ -133,6 +139,15 @@ export default function ConsultaActions({
                     >
                         <FlaskConical className="h-4 w-4" />
                         Ordenar estudios
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setScheduling(true)}
+                        aria-label="Agendar cita"
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium whitespace-nowrap text-secondary-fg hover:bg-accent-bg"
+                    >
+                        <CalendarPlus className="h-4 w-4" />
+                        Agendar cita
                     </button>
                     <button
                         type="button"
@@ -200,6 +215,14 @@ export default function ConsultaActions({
                 catalog={labCatalog}
                 imagingCatalog={pageProps.imaging_catalog ?? []}
                 url={consulta.estudios.store.url(turn.id)}
+            />
+
+            <ScheduleAppointmentDialog
+                open={scheduling}
+                onClose={() => setScheduling(false)}
+                url={consulta.cita.url(turn.id)}
+                subtitle={`${turn.patient.full_name} · con ${turn.doctor.full_name}`}
+                upcoming={pageProps.upcoming_appointments ?? []}
             />
 
             <ToEmergencyDialog

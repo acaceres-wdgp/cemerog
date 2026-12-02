@@ -10,6 +10,7 @@ use App\Http\Requests\StoreDischargeRequest;
 use App\Http\Requests\UpdateAntecedentRequest;
 use App\Models\Account;
 use App\Models\AccountCharge;
+use App\Models\Appointment;
 use App\Models\Consultation;
 use App\Models\Discharge;
 use App\Models\Emergency;
@@ -34,6 +35,8 @@ use Inertia\Response;
 
 class ConsultaController extends Controller
 {
+    private const APPOINTMENT_TYPES = ['consulta' => 'Consulta', 'seguimiento' => 'Seguimiento', 'primera_vez' => 'Primera vez'];
+
     /** The fields of the clinical note the form edits */
     private const NOTE_FIELDS = [
         'motivo_consulta', 'historia_enfermedad', 'examen_fisico', 'plan_tratamiento', 'diagnosticos',
@@ -156,7 +159,38 @@ class ConsultaController extends Controller
             'charges_total' => $chargesTotal,
             'lab_orders' => $labOrders,
             'imaging_orders' => $imagingOrders,
+            // «Agendar cita»: what the patient already has booked
+            'upcoming_appointments' => fn (): array => $this->upcomingAppointments($patientId),
         ]);
+    }
+
+    /**
+     * Pending or confirmed appointments of the patient from today on, soonest first
+     *
+     * @return list<array{id: int, date: string, time: string|null, doctor: string, type: string}>
+     */
+    private function upcomingAppointments(int $patientId): array
+    {
+        if ($patientId === 0) {
+            return [];
+        }
+
+        return Appointment::with('doctor')
+            ->where('patient_id', $patientId)
+            ->whereIn('status', ['pendiente', 'confirmada'])
+            ->whereDate('appointment_date', '>=', today())
+            ->orderBy('appointment_date')
+            ->orderBy('appointment_time')
+            ->get()
+            ->map(fn (Appointment $a): array => [
+                'id' => $a->id,
+                'date' => $a->appointment_date->format('d/m/Y'),
+                'time' => $a->appointment_time ? substr($a->appointment_time, 0, 5) : null,
+                'doctor' => $a->doctor->name,
+                'type' => self::APPOINTMENT_TYPES[$a->type] ?? $a->type,
+            ])
+            ->values()
+            ->all();
     }
 
     public function store(StoreConsultationRequest $request): RedirectResponse
