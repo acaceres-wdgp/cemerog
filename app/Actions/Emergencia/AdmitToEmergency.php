@@ -51,13 +51,20 @@ class AdmitToEmergency
                 'cubicle_id' => $cubicle->id,
                 'occupied_cubicle_id' => $cubicle->id,
                 'reason' => trim($reason),
-                // What the doctor orders when sending the patient from Consulta
-                'doctor_instructions' => $doctorInstructions !== null && trim($doctorInstructions) !== '' ? trim($doctorInstructions) : null,
                 'status' => 'activa',
                 'arrived_at' => now(),
                 'created_by' => $user->id,
             ]);
             $emergency->update(['number' => sprintf('E-%06d', $emergency->id)]);
+
+            // What the doctor orders when sending the patient from Consulta
+            if ($doctorInstructions !== null && trim($doctorInstructions) !== '') {
+                $emergency->instructions()->create([
+                    'text' => trim($doctorInstructions),
+                    'source' => 'consulta',
+                    'created_by' => $user->id,
+                ]);
+            }
 
             $fee = Setting::emergencyFee();
             AccountCharge::create([

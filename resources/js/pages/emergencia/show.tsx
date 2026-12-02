@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, usePoll } from '@inertiajs/react';
 import { ChevronLeft } from 'lucide-react';
 import type {
     ImagingCatalogItem,
@@ -23,6 +23,7 @@ import useNow from './components/useNow';
 import type {
     Application,
     CatalogItem,
+    DoctorInstruction,
     EmergencyDetail,
     VitalReading,
 } from './types';
@@ -41,7 +42,12 @@ type Props = {
     admission_options?: AdmissionOptions | null;
     imaging_catalog?: ImagingCatalogItem[];
     free_cubicles: { id: number; name: string }[];
+    instructions?: DoctorInstruction[];
+    can_add_instructions?: boolean;
 };
+
+/** How often the instructions are reloaded, so everyone sees new ones */
+export const INSTRUCTIONS_POLL_MS = 15_000;
 
 export default function EmergenciaShow({
     emergency,
@@ -56,8 +62,16 @@ export default function EmergenciaShow({
     lab_catalog = [],
     admission_options = null,
     imaging_catalog = [],
+    instructions = [],
+    can_add_instructions = false,
 }: Props) {
     const active = emergency.status === 'activa';
+    // New instructions show up without reloading the page (only that prop)
+    usePoll(
+        INSTRUCTIONS_POLL_MS,
+        { only: ['instructions'] },
+        { autoStart: active },
+    );
     const [moving, setMoving] = useState(false);
     const now = useNow();
     const { account } = emergency;
@@ -127,7 +141,12 @@ export default function EmergenciaShow({
                 </div>
                 <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
                     <PatientCard emergency={emergency} />
-                    <DoctorInstructionsCard emergency={emergency} />
+                    <DoctorInstructionsCard
+                        emergencyId={emergency.id}
+                        instructions={instructions}
+                        canAdd={can_add_instructions}
+                        fromConsulta={emergency.from_consulta}
+                    />
                     {active && (
                         <ExitCard
                             emergency={emergency}
