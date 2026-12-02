@@ -46,7 +46,27 @@ use Illuminate\Support\Carbon;
  */
 class ImagingOrder extends Model
 {
-    public const STATUSES = ['ordenada', 'realizado', 'borrador', 'listo', 'entregado', 'cancelada'];
+    public const STATUSES = ['ordenada', 'facturada', 'realizado', 'borrador', 'listo', 'entregado', 'cancelada'];
+
+    /** As in the lab: Consulta and without consulta are billed before the study */
+    public const BILLED_FIRST_ORIGINS = ['consulta', 'externo'];
+
+    public function billedFirst(): bool
+    {
+        return in_array($this->origin, self::BILLED_FIRST_ORIGINS, true);
+    }
+
+    /** «Indicada» and waiting for «Facturar» */
+    public function needsBilling(): bool
+    {
+        return $this->status === 'ordenada' && $this->billedFirst();
+    }
+
+    /** Ready to be performed: billed, or ordered when charged when performed */
+    public function readyToPerform(): bool
+    {
+        return $this->billedFirst() ? $this->status === 'facturada' : $this->status === 'ordenada';
+    }
 
     protected $fillable = [
         'number', 'patient_id', 'imaging_study_id', 'name', 'modality', 'price', 'origin', 'turn_id',

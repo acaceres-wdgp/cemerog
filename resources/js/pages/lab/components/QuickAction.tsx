@@ -1,27 +1,41 @@
 import React from 'react';
 import { Link, router } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Printer, Receipt } from 'lucide-react';
 import { LAB_STATUS } from '@/components/lab/types';
+import caja from '@/routes/caja';
 import * as orders from '@/routes/lab/orders';
 import type { LabRow } from '../types';
+import BillOrderButton from './BillOrderButton';
 
 const btn =
     'inline-flex h-8 cursor-pointer items-center rounded-[10px] border border-secondary-border bg-secondary-bg px-3 text-[13px] font-medium whitespace-nowrap text-text-body hover:bg-accent-bg';
+const primaryBtn =
+    'inline-flex h-8 cursor-pointer items-center rounded-[10px] border-0 bg-primary px-3 text-[13px] font-medium whitespace-nowrap text-white hover:bg-primary-hover';
 const iconBtn =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-card-border bg-white text-text-secondary hover:bg-app-bg';
 
-/** Next step of an order (as in the design) and print */
+/**
+ * Next step of an order (as in the design) and print. An order «Indicada»
+ * from Consulta is billed first; its invoice (with the results code) prints
+ * from here.
+ */
 export default function QuickAction({ order }: { order: LabRow }) {
     const stop = (e: React.MouseEvent) => e.stopPropagation();
     const post = (url: string) => (e: React.MouseEvent) => {
         e.stopPropagation();
         router.post(url, {}, { preserveScroll: true });
     };
-    const early = order.status === 'ordenada' || order.status === 'muestra';
+    const early = ['ordenada', 'facturada', 'muestra'].includes(order.status);
+    const sampleNext =
+        (order.status === 'ordenada' && !order.needs_billing) ||
+        order.status === 'facturada';
 
     return (
-        <div className="flex justify-end gap-1.5">
-            {order.status === 'ordenada' && (
+        <div className="flex justify-end gap-1.5" onClick={stop}>
+            {order.needs_billing && order.status === 'ordenada' && (
+                <BillOrderButton order={order} className={primaryBtn} />
+            )}
+            {sampleNext && (
                 <button
                     type="button"
                     onClick={post(orders.sample.url(order.id))}
@@ -47,6 +61,19 @@ export default function QuickAction({ order }: { order: LabRow }) {
                 >
                     {LAB_STATUS[order.status].next}
                 </Link>
+            )}
+            {order.invoice && (
+                <a
+                    href={caja.invoices.print.url(order.invoice.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={stop}
+                    title={`Imprimir factura ${order.invoice.number}`}
+                    aria-label={`Imprimir factura ${order.invoice.number}`}
+                    className={iconBtn}
+                >
+                    <Receipt className="h-4 w-4" />
+                </a>
             )}
             {order.status !== 'cancelada' && (
                 <a

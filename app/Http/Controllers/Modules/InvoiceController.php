@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Modules;
 
 use App\Actions\Caja\IssueInvoice;
 use App\Actions\Caja\VoidInvoice;
+use App\Actions\Results\GenerateResultAccessCode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreInvoiceRequest;
 use App\Http\Requests\VoidInvoiceRequest;
@@ -15,6 +16,7 @@ use App\Support\InvoicePresenter;
 use App\Support\ResultAccessPresenter;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,8 +61,13 @@ class InvoiceController extends Controller
         return redirect()->route('caja');
     }
 
-    public function print(Invoice $invoice, InvoicePresenter $presenter): Response
+    public function print(Request $request, Invoice $invoice, InvoicePresenter $presenter): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+        $studies = $invoice->lines()->whereIn('type', GenerateResultAccessCode::RESULT_TYPES)->exists();
+        abort_unless($user->can('module.caja.access') || ($studies && $user->canAny(['module.lab.access', 'module.img.access'])), 403);
+
         return Inertia::render('caja/factura-imprimir', [
             // Supplies print as one «Insumos» line
             'invoice' => $presenter->printed($invoice),

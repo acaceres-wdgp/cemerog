@@ -65,7 +65,7 @@ describe('Resultados de laboratorio en Consulta', () => {
         expect(screen.getByText('Validada')).toBeTruthy();
         expect(screen.getByText('150 *')).toBeTruthy();
         expect(screen.getByText('70 – 100 mg/dL')).toBeTruthy();
-        expect(screen.getByText('Ordenada')).toBeTruthy();
+        expect(screen.getByText('Indicada')).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         const dialog = screen.getByRole('dialog');

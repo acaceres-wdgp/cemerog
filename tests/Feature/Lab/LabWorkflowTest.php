@@ -48,6 +48,15 @@ function orderFromConsult($test, array $tests): LabOrder
     return LabOrder::latest('id')->first();
 }
 
+/** From Consulta the lab bills the order before the sample */
+function billedOrderFromConsult($test, array $tests): LabOrder
+{
+    $order = orderFromConsult($test, $tests);
+    $test->actingAs($test->bio)->post("/laboratorio/ordenes/{$order->id}/facturar")->assertSessionHasNoErrors();
+
+    return $order->fresh();
+}
+
 test('the queue shows today\'s orders by status', function () {
     $order = orderFromConsult($this, [$this->glucosa, $this->gestatest]);
 
@@ -68,8 +77,8 @@ test('the queue shows today\'s orders by status', function () {
         );
 });
 
-test('taking the sample charges each analysis to the patient\'s account and prepares the results', function () {
-    $order = orderFromConsult($this, [$this->glucosa, $this->gestatest]);
+test('a billed order: the sample prepares the results, the analyses were charged on its invoice', function () {
+    $order = billedOrderFromConsult($this, [$this->glucosa, $this->gestatest]);
 
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/muestra")->assertSessionHasNoErrors();
 
@@ -82,6 +91,7 @@ test('taking the sample charges each analysis to the patient\'s account and prep
     expect($charges->pluck('description')->all())->toBe(['Glucosa en ayunas', 'Gestatest'])
         ->and($charges->pluck('total')->all())->toBe([25000, 30000])
         ->and($charges->first()->account->patient_id)->toBe($this->patient->id)
+        ->and($charges->first()->account->status)->toBe('facturada')
         ->and($order->items()->whereNull('account_charge_id')->count())->toBe(0)
         ->and(LabResult::count())->toBe(2)
         ->and(LabResult::first()->reference)->toBe('70 – 100 mg/dL');
@@ -109,7 +119,7 @@ test('an emergency order is charged to the emergency account', function () {
 });
 
 test('results are saved, flagged out of range and validated by the bioanalyst', function () {
-    $order = orderFromConsult($this, [$this->glucosa, $this->gestatest]);
+    $order = billedOrderFromConsult($this, [$this->glucosa, $this->gestatest]);
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/muestra");
     [$glucose, $gestatest] = LabResult::orderBy('id')->get()->all();
 
@@ -145,7 +155,7 @@ test('results are saved, flagged out of range and validated by the bioanalyst', 
 });
 
 test('only the bioanalyst or an administrator validates', function () {
-    $order = orderFromConsult($this, [$this->glucosa]);
+    $order = billedOrderFromConsult($this, [$this->glucosa]);
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/muestra");
     $result = LabResult::first();
 
@@ -155,7 +165,7 @@ test('only the bioanalyst or an administrator validates', function () {
 });
 
 test('the result detail shows the results by category with their flags', function () {
-    $order = orderFromConsult($this, [$this->glucosa, $this->gestatest]);
+    $order = billedOrderFromConsult($this, [$this->glucosa, $this->gestatest]);
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/muestra");
     $glucose = LabResult::orderBy('id')->first();
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/resultados", ['results' => [$glucose->id => '55']]);
@@ -183,7 +193,7 @@ test('the result detail shows the results by category with their flags', functio
 });
 
 test('the history lists validated orders and can search by patient or order', function () {
-    $order = orderFromConsult($this, [$this->glucosa]);
+    $order = billedOrderFromConsult($this, [$this->glucosa]);
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/muestra");
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/validar", ['results' => [LabResult::value('id') => '150']]);
 
@@ -201,15 +211,16 @@ test('the history lists validated orders and can search by patient or order', fu
         ->assertInertia(fn ($page) => $page->has('history.data', 0));
 });
 
-test('a patient with nothing else open goes to billing with the lab charges', function () {
+test('the analyses of a consultation never go into the account of the day', function () {
     $order = orderFromConsult($this, [$this->glucosa]);
     Turn::where('patient_id', $this->patient->id)->update(['status' => 'atendido']);
     Account::query()->update(['status' => 'pendiente_facturar']);
+    $day = Account::sole();
 
+    $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/facturar")->assertSessionHasNoErrors();
     $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/muestra")->assertSessionHasNoErrors();
 
-    $account = Account::first();
-    expect(Account::count())->toBe(1)
-        ->and($account->status)->toBe('pendiente_facturar')
-        ->and($account->charges()->where('type', 'laboratorio')->count())->toBe(1);
+    expect($day->fresh()->status)->toBe('pendiente_facturar')
+        ->and($day->charges()->where('type', 'laboratorio')->count())->toBe(0)
+        ->and(Account::count())->toBe(2);
 });

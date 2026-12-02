@@ -35,6 +35,8 @@ beforeEach(function () {
 
 function validateOrder($test, string $value): void
 {
+    // From Consulta: billed before the sample
+    $test->actingAs($test->bio)->post("/laboratorio/ordenes/{$test->order->id}/facturar");
     $test->actingAs($test->bio)->post("/laboratorio/ordenes/{$test->order->id}/muestra");
     $test->actingAs($test->bio)->post("/laboratorio/ordenes/{$test->order->id}/validar", ['results' => [LabResult::value('id') => $value]]);
 }

@@ -590,3 +590,19 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - `cemerog:sync-permissions`, que ya corre en cada despliegue, crea el permiso y se lo asigna a sus roles.
 
 **Consecuencias:** las acciones sensibles nuevas se agregan en `ACTION_PERMISSIONS` y en `PERMISSION_LABELS` de `AdminController`, sin crear roles nuevos.
+
+## ADR-030: Los estudios de Consulta se facturan antes de hacerse
+
+**Contexto:** la clínica quiere que el paciente referido desde Consulta pague el laboratorio (y las imágenes) antes de la toma de muestra, con una factura propia que lleve el código del portal de resultados. Hasta ahora el cargo entraba a la cuenta del día al tomar la muestra y se facturaba en Caja junto con la consulta (ADR-018).
+
+**Decisión:**
+
+- Una orden de Consulta nace «Indicada» (`ordenada`). El laboratorio la pasa a «Facturada» (`facturada`) con **Facturar**, y solo entonces se toma la muestra.
+- `BillStudyOrders` crea una cuenta aparte, solo con esos estudios, y la factura con `CreateInvoice`. La factura queda pendiente de cobro en Caja y genera el código de resultados. La consulta sigue en la cuenta del día y se factura en su alta.
+- Al tomar la muestra de una orden facturada no se vuelve a cargar nada.
+- Emergencia e Internamiento no cambian: van directo a la muestra y se cargan a la cuenta de la estancia.
+- El laboratorio y las imágenes pueden imprimir las facturas que tienen estudios.
+- Una orden facturada ya no se cancela. Si hace falta, Caja anula la factura.
+- «Entregada» se muestra como «Completada».
+
+**Consecuencias:** un paciente de Consulta con análisis recibe dos facturas el mismo día: la de los análisis y la de la consulta. Las órdenes sin consulta (`externo`) también se facturan antes.

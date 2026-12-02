@@ -460,7 +460,7 @@ describe('Detalle de Emergencia', () => {
             screen.getByRole('button', { name: /Agregar procedimiento/ }),
         ).toBeDisabled();
         expect(screen.getByText('L-0007 · 09:10')).toBeTruthy();
-        expect(screen.getByText('Ordenada')).toBeTruthy();
+        expect(screen.getByText('Indicada')).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: 'Ordenar' }));
         const dialog = screen.getByRole('dialog');

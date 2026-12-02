@@ -304,3 +304,26 @@ describe('viewer', () => {
         expect(screen.getByText('Sin alteraciones.')).toBeTruthy();
     });
 });
+
+describe('the code printed on the invoice', () => {
+    it('says the code alone opens the results, no birth date', async () => {
+        const { default: ResultsAccessBox } =
+            await import('@/components/caja/ResultsAccessBox');
+        render(
+            <ResultsAccessBox
+                access={{
+                    code: 'CMG-J5B9-2UVZ',
+                    url: 'https://cemerog.test/resultados?c=CMGJ5B92UVZ',
+                    display_url: 'cemerog.test/resultados',
+                    qr: 'data:image/svg+xml;base64,',
+                    expires_on: '02/03/2027',
+                }}
+            />,
+        );
+
+        expect(document.body.textContent).toContain(
+            'Entra solo con este código · válido hasta el 02/03/2027',
+        );
+        expect(document.body.textContent).not.toContain('nacimiento');
+    });
+});

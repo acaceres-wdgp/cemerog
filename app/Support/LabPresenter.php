@@ -120,6 +120,9 @@ class LabPresenter
                 'document_number' => $p->document_type === 'no_tiene' ? null : $p->document_number,
             ],
             'has_out_of_range' => $order->items->contains(fn (LabOrderItem $i): bool => $i->results->contains('out_of_range', true)),
+            // «Indicada» from Consulta: the lab bills it before the sample
+            'needs_billing' => $order->needsBilling(),
+            'invoice' => ($invoice = $order->billedInvoice()) ? ['id' => $invoice->id, 'number' => $invoice->number] : null,
             'validated_at' => ClinicTime::dateTime($order->validated_at),
         ];
     }

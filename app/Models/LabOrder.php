@@ -36,7 +36,45 @@ use Illuminate\Support\Carbon;
  */
 class LabOrder extends Model
 {
-    public const STATUSES = ['ordenada', 'muestra', 'ingresado', 'validada', 'entregada', 'cancelada'];
+    public const STATUSES = ['ordenada', 'facturada', 'muestra', 'ingresado', 'validada', 'entregada', 'cancelada'];
+
+    /**
+     * Orders from Consulta or without consulta are billed before the sample;
+     * Emergencia and Internamiento are charged to the stay at the sample.
+     */
+    public const BILLED_FIRST_ORIGINS = ['consulta', 'externo'];
+
+    public function billedFirst(): bool
+    {
+        return in_array($this->origin, self::BILLED_FIRST_ORIGINS, true);
+    }
+
+    /** «Indicada» and waiting for «Facturar» */
+    public function needsBilling(): bool
+    {
+        return $this->status === 'ordenada' && $this->billedFirst();
+    }
+
+    /** The invoice of an order billed before the sample (the latest not voided) */
+    public function billedInvoice(): ?Invoice
+    {
+        if (! $this->billedFirst()) {
+            return null;
+        }
+        $chargeId = $this->items->first()?->account_charge_id;
+        $accountId = $chargeId !== null ? AccountCharge::whereKey($chargeId)->value('account_id') : null;
+
+        return $accountId === null ? null : Invoice::where('account_id', $accountId)
+            ->where('status', '!=', 'anulada')
+            ->latest('id')
+            ->first();
+    }
+
+    /** Ready for the sample: billed, or ordered when charged at the sample */
+    public function readyForSample(): bool
+    {
+        return $this->billedFirst() ? $this->status === 'facturada' : $this->status === 'ordenada';
+    }
 
     protected $fillable = [
         'number', 'patient_id', 'origin', 'turn_id', 'emergency_id', 'doctor_id', 'external_doctor', 'indication',
