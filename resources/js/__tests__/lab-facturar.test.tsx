@@ -184,3 +184,45 @@ describe('Detalle de una orden indicada', () => {
         );
     });
 });
+
+describe('Indicadas de días anteriores y vencidas', () => {
+    it('an indicated order of an earlier day says how long it has waited', () => {
+        const old = row(8, 'ordenada', 'Luis Mejía', {
+            needs_billing: true,
+            ordered_iso: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+        });
+        render(
+            <LabIndex
+                view="hoy"
+                orders={[
+                    old,
+                    row(9, 'ordenada', 'Ana Gómez', {
+                        needs_billing: true,
+                        ordered_iso: new Date().toISOString(),
+                    }),
+                ]}
+                counts={{ ordenada: 2 }}
+            />,
+        );
+
+        expect(
+            within(rowOf('Luis Mejía')).getByText('hace 12 días'),
+        ).toBeTruthy();
+        expect(within(rowOf('Ana Gómez')).queryByText(/hace/)).toBeNull();
+    });
+
+    it('«Vencida» has its own label', async () => {
+        const { default: LabStatusPill } =
+            await import('@/components/lab/LabStatusPill');
+        const { default: ImgStatusPill } =
+            await import('@/components/img/ImgStatusPill');
+        render(
+            <>
+                <LabStatusPill status="vencida" />
+                <ImgStatusPill status="vencida" />
+            </>,
+        );
+
+        expect(screen.getAllByText('Vencida')).toHaveLength(2);
+    });
+});

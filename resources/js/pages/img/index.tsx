@@ -4,6 +4,7 @@ import { ChevronRight, Plus, Search } from 'lucide-react';
 import SegmentedControl from '@/components/cemerog/SegmentedControl';
 import ImgStatusPill from '@/components/img/ImgStatusPill';
 import { IMG_STATUS, isImagingPending } from '@/components/img/types';
+import { waitingLabel } from '@/components/lab/types';
 import type {
     ImagingOrderSummary,
     ImagingPatient,
@@ -30,7 +31,14 @@ const STATUSES: ImagingStatus[] = [
     'listo',
     'entregado',
     'cancelada',
+    'vencida',
 ];
+
+/** «02/12/2026» → that day */
+const parseDisplayDate = (d: string) => {
+    const [day, month, year] = d.split('/').map(Number);
+    return new Date(year, month - 1, day);
+};
 
 type Row = ImagingOrderSummary & { patient: ImagingPatient };
 type Filters = { q: string; rango: string; estado: string };
@@ -197,6 +205,18 @@ export default function ImgIndex({
                                 </td>
                                 <td className={td}>
                                     <ImgStatusPill status={o.status} />
+                                    {o.status === 'ordenada' &&
+                                        waitingLabel(
+                                            parseDisplayDate(o.ordered_date),
+                                        ) && (
+                                            <div className="mt-1 text-[12px] text-text-tertiary">
+                                                {waitingLabel(
+                                                    parseDisplayDate(
+                                                        o.ordered_date,
+                                                    ),
+                                                )}
+                                            </div>
+                                        )}
                                 </td>
                                 <td
                                     className={`${td} pr-5 text-right text-muted`}

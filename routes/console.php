@@ -14,3 +14,6 @@ Schedule::command('cemerog:close-stale-turns')->dailyAt('00:05');
 
 // Then the open accounts with nothing pending go to billing (a forgotten close)
 Schedule::command('cemerog:close-finished-accounts')->dailyAt('00:10');
+
+// Studies indicated from Consulta that the patient never did expire after 30 days
+Schedule::command('cemerog:expire-indicated-orders')->dailyAt('00:15');

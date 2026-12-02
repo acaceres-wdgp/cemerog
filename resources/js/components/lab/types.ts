@@ -26,7 +26,9 @@ export type LabOrderStatus =
     | 'ingresado'
     | 'validada'
     | 'entregada'
-    | 'cancelada';
+    | 'cancelada'
+    // Indicated from Consulta, never billed, after 30 days
+    | 'vencida';
 
 export type LabOrderSummary = {
     id: number;
@@ -92,4 +94,18 @@ export const LAB_STATUS: Record<
         next: 'Ver resultado',
     },
     cancelada: { label: 'Cancelada', pill: pill('state-cancelada'), next: '' },
+    vencida: { label: 'Vencida', pill: pill('state-cancelada'), next: '' },
 };
+
+/** «hace 12 días» for an order indicated on an earlier day; null for today */
+export function waitingLabel(
+    ordered: Date,
+    now: Date = new Date(),
+): string | null {
+    const day = (d: Date) =>
+        Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+    const days = Math.round(day(now) - day(ordered));
+    if (days < 1) return null;
+
+    return days === 1 ? 'hace 1 día' : `hace ${days} días`;
+}

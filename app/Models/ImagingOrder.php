@@ -46,7 +46,7 @@ use Illuminate\Support\Carbon;
  */
 class ImagingOrder extends Model
 {
-    public const STATUSES = ['ordenada', 'facturada', 'realizado', 'borrador', 'listo', 'entregado', 'cancelada'];
+    public const STATUSES = ['ordenada', 'facturada', 'realizado', 'borrador', 'listo', 'entregado', 'cancelada', 'vencida'];
 
     /** As in the lab: Consulta and without consulta are billed before the study */
     public const BILLED_FIRST_ORIGINS = ['consulta', 'externo'];
