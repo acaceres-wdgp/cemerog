@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import SegmentedControl from '@/components/cemerog/SegmentedControl';
 import LabStatusPill from '@/components/lab/LabStatusPill';
-import { LAB_STATUS } from '@/components/lab/types';
+import { LAB_STATUS, waitingLabel } from '@/components/lab/types';
 import type { LabOrderStatus } from '@/components/lab/types';
 import { ageLabel } from '@/lib/patient';
 import * as orders from '@/routes/lab/orders';
@@ -135,6 +135,16 @@ export default function LabQueue({
                                 </td>
                                 <td className={td}>
                                     <LabStatusPill status={o.status} />
+                                    {o.status === 'ordenada' &&
+                                        waitingLabel(
+                                            new Date(o.ordered_iso),
+                                        ) && (
+                                            <div className="mt-1 text-[12px] text-text-tertiary">
+                                                {waitingLabel(
+                                                    new Date(o.ordered_iso),
+                                                )}
+                                            </div>
+                                        )}
                                 </td>
                                 <td className={`${td} pr-5`}>
                                     <QuickAction order={o} />

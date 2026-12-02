@@ -117,7 +117,7 @@ class ConsultaController extends Controller
                 $lab = app(LabPresenter::class);
                 $labOrders = LabOrder::with('items.results')
                     ->where('patient_id', $patient->id)
-                    ->where(fn ($q) => $q->whereDate('ordered_at', today())->orWhereIn('status', ['ordenada', 'muestra', 'ingresado']))
+                    ->where(fn ($q) => $q->whereDate('ordered_at', today())->orWhereIn('status', ['ordenada', 'facturada', 'muestra', 'ingresado']))
                     ->latest('id')
                     ->get()
                     ->map(fn (LabOrder $o): array => $lab->withResults($o))
@@ -127,7 +127,7 @@ class ConsultaController extends Controller
                 $img = app(ImagingPresenter::class);
                 $imagingOrders = ImagingOrder::with(['doctor', 'attachments', 'signer'])
                     ->where('patient_id', $patient->id)
-                    ->where(fn ($q) => $q->whereDate('ordered_at', today())->orWhereIn('status', ['ordenada', 'realizado', 'borrador']))
+                    ->where(fn ($q) => $q->whereDate('ordered_at', today())->orWhereIn('status', ['ordenada', 'facturada', 'realizado', 'borrador']))
                     ->latest('id')
                     ->get()
                     ->map(fn (ImagingOrder $o): array => $img->withReport($o))

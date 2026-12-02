@@ -5,7 +5,9 @@ export type ImagingStatus =
     | 'borrador'
     | 'listo'
     | 'entregado'
-    | 'cancelada';
+    | 'cancelada'
+    // Indicated from Consulta, never billed, after 30 days
+    | 'vencida';
 
 export type ImagingPatient = {
     id: number;
@@ -71,6 +73,7 @@ export const IMG_STATUS: Record<
     listo: { label: 'Informe listo', pill: 'bg-accent-bg text-accent-fg' },
     entregado: { label: 'Completado', pill: pill('state-cancelada') },
     cancelada: { label: 'Cancelada', pill: pill('state-cancelada') },
+    vencida: { label: 'Vencida', pill: pill('state-cancelada') },
 };
 
 /** Still waiting for the study or its report */

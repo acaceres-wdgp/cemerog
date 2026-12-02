@@ -134,3 +134,12 @@ test('an emergency order goes straight to the sample and is charged to the stay,
     expect(AccountCharge::where('account_id', $emergency->account_id)->where('type', 'laboratorio')->count())->toBe(1)
         ->and(Invoice::count())->toBe(0);
 });
+
+test('a billed order still waiting for the sample keeps showing in consulta the next days', function () {
+    $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$this->order->id}/facturar");
+    $this->order->update(['ordered_at' => now()->subDays(2)]);
+
+    $this->actingAs($this->medico)->get('/consulta')->assertInertia(fn ($page) => $page
+        ->where('lab_orders.0.id', $this->order->id)
+        ->where('lab_orders.0.status', 'facturada'));
+});

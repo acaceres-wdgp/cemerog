@@ -36,7 +36,7 @@ use Illuminate\Support\Carbon;
  */
 class LabOrder extends Model
 {
-    public const STATUSES = ['ordenada', 'facturada', 'muestra', 'ingresado', 'validada', 'entregada', 'cancelada'];
+    public const STATUSES = ['ordenada', 'facturada', 'muestra', 'ingresado', 'validada', 'entregada', 'cancelada', 'vencida'];
 
     /**
      * Orders from Consulta or without consulta are billed before the sample;

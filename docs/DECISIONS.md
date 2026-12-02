@@ -606,3 +606,16 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - «Entregada» se muestra como «Completada».
 
 **Consecuencias:** un paciente de Consulta con análisis recibe dos facturas el mismo día: la de los análisis y la de la consulta. Las órdenes sin consulta (`externo`) también se facturan antes.
+
+## ADR-031: Las indicaciones que nunca se facturan vencen a los 30 días
+
+**Contexto:** con ADR-030, un estudio de Consulta queda «Indicado» hasta que se factura. Si el paciente nunca se lo hace (o se lo hace en otro centro con la indicación impresa), la orden se quedaba para siempre en las colas de Laboratorio e Imágenes y como pendiente en Consulta. No tiene cargos, así que no afecta cuentas ni facturas.
+
+**Decisión:**
+
+- `cemerog:expire-indicated-orders` corre cada noche (00:15) y pasa a `vencida` las órdenes de laboratorio e imágenes `ordenada` de origen Consulta o sin consulta con más de 30 días. El motivo queda en `cancel_reason`.
+- Una orden vencida sale de las colas, no se factura ni se cancela, y queda en el historial como «Vencida». Si el paciente vuelve, el médico la indica de nuevo.
+- Nunca vencen las órdenes facturadas (ya hay dinero de por medio: siguen hasta la muestra o hasta que Caja anule la factura), ni las de Emergencia o Internamiento.
+- Las colas muestran «hace N días» en las indicadas de días anteriores.
+
+**Consecuencias:** las colas se limpian solas siempre que el programador de Laravel esté activo en el servidor (Forge › Scheduler).
