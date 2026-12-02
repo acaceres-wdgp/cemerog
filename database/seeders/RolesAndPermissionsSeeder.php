@@ -51,6 +51,17 @@ class RolesAndPermissionsSeeder extends Seeder
     ];
 
     /**
+     * Permissions for one action, not a module, and the roles that have them.
+     * Any other user can be given one in «Usuarios y roles».
+     *
+     * @var array<string, array<string>>
+     */
+    public const ACTION_PERMISSIONS = [
+        // Close by hand an account stuck open on an earlier day (bill or void it)
+        'caja.cerrar-cuentas' => ['administrador'],
+    ];
+
+    /**
      * Run the database seeds (idempotent).
      */
     public function run(): void
@@ -66,11 +77,16 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::firstOrCreate(['name' => "module.{$module}.access", 'guard_name' => 'web']);
         }
 
+        foreach (array_keys(self::ACTION_PERMISSIONS) as $permission) {
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
+        }
+
         // Create roles and assign permissions
         foreach (self::ROLE_MODULES as $roleName => $modules) {
             $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
 
-            $permissions = collect($modules)->map(fn ($m) => "module.{$m}.access");
+            $permissions = collect($modules)->map(fn ($m) => "module.{$m}.access")
+                ->merge(collect(self::ACTION_PERMISSIONS)->filter(fn (array $roles) => in_array($roleName, $roles, true))->keys());
             $role->syncPermissions($permissions->toArray());
         }
 

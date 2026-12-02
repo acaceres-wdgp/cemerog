@@ -21,7 +21,8 @@ test('seeded roles match the roles table in docs/MODULES.md', function () {
         ->filter(fn ($cells) => count($cells) === 5 && preg_match('/^[a-z]+$/', $cells[1]))
         ->mapWithKeys(fn ($cells) => [$cells[1] => $cells[3] === 'Todos'
             ? Permission::pluck('name')->sort()->values()->all()
-            : collect(explode(',', $cells[3]))->map(fn ($m) => 'module.'.trim($m).'.access')->sort()->values()->all(),
+            // A module key, or an action permission written whole (caja.cerrar-cuentas)
+            : collect(explode(',', $cells[3]))->map(fn ($m) => str_contains($m, '.') ? trim($m) : 'module.'.trim($m).'.access')->sort()->values()->all(),
         ]);
 
     $seeded = Role::with('permissions')->get()

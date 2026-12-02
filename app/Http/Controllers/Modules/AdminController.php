@@ -48,6 +48,8 @@ class AdminController extends Controller
         'caja' => 'Facturación',
         'cxc' => 'Cuentas por cobrar',
         'cuadre' => 'Cuadre de caja',
+        // caja.cerrar-cuentas: an action, not a module
+        'cerrar-cuentas' => 'Cerrar y anular cuentas atascadas',
         'almacen' => 'Almacén',
         'entrada' => 'Entrada de mercancía',
         'admin' => 'Administración',

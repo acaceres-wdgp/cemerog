@@ -62,16 +62,16 @@ El ítem "Pacientes" en el sidebar usa `activeFor: ['/registro']` para manteners
 
 ## Roles
 
-| Rol           | Descripción               | Módulos                                                                                                                                                                                 |
-| ------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| administrador | Acceso administrativo     | inicio, tablero, pacientes, registro, citas, emergencia, internamiento, cirugia, lab, img, impresos, caja, cxc, cuadre, almacen, entrada, admin, doctores, analisis, imgcat, habs, tema |
-| medico        | Atención médica completa  | inicio, tablero, pacientes, citas, consulta, emergencia, internamiento, cirugia, lab, img, impresos                                                                                     |
-| enfermeria    | Atención clínica de apoyo | tablero, emergencia, internamiento, cirugia, impresos                                                                                                                                   |
-| secretaria    | Recepción y agendamiento  | inicio, tablero, pacientes, registro, citas, impresos, caja, cxc, cuadre                                                                                                                |
-| bioanalista   | Laboratorio               | lab, impresos                                                                                                                                                                           |
-| imagenes      | Estudios de imagen        | img                                                                                                                                                                                     |
-| caja          | Facturación y cobros      | inicio, tablero, caja, cxc, cuadre, impresos                                                                                                                                            |
-| almacen       | Inventario                | almacen, entrada                                                                                                                                                                        |
+| Rol           | Descripción               | Módulos                                                                                                                                                                                                      |
+| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| administrador | Acceso administrativo     | inicio, tablero, pacientes, registro, citas, emergencia, internamiento, cirugia, lab, img, impresos, caja, cxc, cuadre, almacen, entrada, admin, doctores, analisis, imgcat, habs, tema, caja.cerrar-cuentas |
+| medico        | Atención médica completa  | inicio, tablero, pacientes, citas, consulta, emergencia, internamiento, cirugia, lab, img, impresos                                                                                                          |
+| enfermeria    | Atención clínica de apoyo | tablero, emergencia, internamiento, cirugia, impresos                                                                                                                                                        |
+| secretaria    | Recepción y agendamiento  | inicio, tablero, pacientes, registro, citas, impresos, caja, cxc, cuadre                                                                                                                                     |
+| bioanalista   | Laboratorio               | lab, impresos                                                                                                                                                                                                |
+| imagenes      | Estudios de imagen        | img                                                                                                                                                                                                          |
+| caja          | Facturación y cobros      | inicio, tablero, caja, cxc, cuadre, impresos                                                                                                                                                                 |
+| almacen       | Inventario                | almacen, entrada                                                                                                                                                                                             |
 
 ### Nota sobre `consulta` y el rol `administrador`
 
@@ -90,6 +90,14 @@ Cada permiso se verifica:
 
 1. En el controlador: `middleware('attend-patients')` para `/consulta`; `middleware('permission:module.<clave>.access')` para los demás
 2. En la navegación: filtrado por la lista de permisos del usuario
+
+Además hay **permisos de acción** para acciones delicadas dentro de un módulo, con el formato `<módulo>.<acción>` (ADR-029):
+
+| Permiso               | Qué permite                                                                       | Lo trae           |
+| --------------------- | --------------------------------------------------------------------------------- | ----------------- |
+| `caja.cerrar-cuentas` | Cerrar a mano (facturar o anular) una cuenta de un día anterior que quedó abierta | rol administrador |
+
+A cualquier otro usuario se le da como permiso adicional en _Usuarios y roles_.
 
 ## Página de inicio por rol
 

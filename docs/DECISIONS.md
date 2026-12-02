@@ -578,3 +578,15 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - El QR de la factura sigue solo llenando el código; el paciente pulsa «Ver mis resultados».
 
 **Consecuencias:** quien tenga la factura (o una foto del código) ve los resultados hasta que el código venza o se revoque. Ante un código expuesto, recepción o caja generan uno nuevo, lo que revoca el anterior.
+
+## ADR-029: Permisos de acción además de los de módulo
+
+**Contexto:** cerrar a mano una cuenta atascada de un día anterior (pasarla a facturar o anularla) es una acción delicada dentro de Caja. No basta con el acceso al módulo, y la clínica quiere poder dársela a alguien que no es administrador.
+
+**Decisión:**
+
+- Además de `module.<key>.access`, existen permisos de acción, declarados en `RolesAndPermissionsSeeder::ACTION_PERMISSIONS` con los roles que los traen. El primero es `caja.cerrar-cuentas` («Cerrar y anular cuentas atascadas»), que trae el rol administrador.
+- Cualquier otro usuario lo recibe como permiso adicional en _Usuarios y roles_. Se verifica con `$user->can()` en el controlador, y el frontend recibe `can_close_accounts`.
+- `cemerog:sync-permissions`, que ya corre en cada despliegue, crea el permiso y se lo asigna a sus roles.
+
+**Consecuencias:** las acciones sensibles nuevas se agregan en `ACTION_PERMISSIONS` y en `PERMISSION_LABELS` de `AdminController`, sin crear roles nuevos.

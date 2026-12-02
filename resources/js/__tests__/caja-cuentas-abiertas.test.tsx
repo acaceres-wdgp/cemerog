@@ -72,7 +72,7 @@ describe('Cuentas en atención', () => {
     });
 });
 
-describe('Cerrar cuenta (administrador)', () => {
+describe('Cerrar cuenta (con permiso)', () => {
     const stuck: BillableAccount = {
         ...account,
         service_date: '03/11/2026',
@@ -83,8 +83,9 @@ describe('Cerrar cuenta (administrador)', () => {
         ],
     };
 
-    it('only an administrator sees it', () => {
-        render(<AccountPanel canVoid={false} account={stuck} />);
+    it('only whoever has the permission sees it', () => {
+        // An administrator without the permission does not either
+        render(<AccountPanel canVoid account={stuck} />);
 
         expect(
             screen.queryByRole('button', { name: 'Cerrar cuenta' }),
@@ -92,7 +93,9 @@ describe('Cerrar cuenta (administrador)', () => {
     });
 
     it('voids an account that was not attended, with a reason', () => {
-        render(<AccountPanel canVoid account={stuck} />);
+        render(
+            <AccountPanel canVoid={false} canCloseAccounts account={stuck} />,
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'Cerrar cuenta' }));
         const dialog = screen.getByRole('dialog', { name: 'Cerrar cuenta' });
@@ -121,6 +124,7 @@ describe('Cerrar cuenta (administrador)', () => {
         render(
             <AccountPanel
                 canVoid
+                canCloseAccounts
                 account={{ ...stuck, admin_closable: false }}
             />,
         );
