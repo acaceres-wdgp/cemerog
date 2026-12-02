@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Modules;
 
+use App\Actions\Accounts\AccountHolds;
 use App\Actions\Results\GenerateResultAccessCode;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
@@ -16,7 +17,7 @@ use Inertia\Response;
 /** Facturación: accounts to invoice, accounts still in care and invoices */
 class CajaController extends Controller
 {
-    public function index(Request $request, InvoicePresenter $presenter): Response
+    public function index(Request $request, InvoicePresenter $presenter, AccountHolds $holds): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -43,7 +44,12 @@ class CajaController extends Controller
 
         return Inertia::render('caja/index', [
             'pending_accounts' => $pending->map(fn (Account $a) => $presenter->account($a))->all(),
-            'accounts_in_care' => $inCare->map(fn (Account $a) => $presenter->account($a))->all(),
+            // Why each one is still open; with nothing pending caja sends it to billing
+            'accounts_in_care' => $inCare->map(function (Account $a) use ($presenter, $holds): array {
+                $reasons = $holds->reasons($a);
+
+                return [...$presenter->account($a), 'open_reasons' => $reasons, 'can_close' => $reasons === []];
+            })->all(),
             'invoices' => $invoices->map(fn (Invoice $i) => $presenter->summary($i))->all(),
             'selected_invoice' => $selected ? [
                 ...$presenter->detail($selected),

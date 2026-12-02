@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Ban, CreditCard, FileText, Printer, QrCode } from 'lucide-react';
 import OpenShiftDialog from '@/components/caja/OpenShiftDialog';
 import caja from '@/routes/caja';
@@ -14,6 +14,67 @@ import TotalsBox from './TotalsBox';
 import VoidInvoiceDialog from './VoidInvoiceDialog';
 
 type Dialog = 'emit' | 'pay' | 'void' | 'code' | null;
+
+/**
+ * «En atención»: why the account is still open, or, with nothing pending
+ * (a forgotten close), the way to send it to billing
+ */
+function OpenAccountNotice({ account }: { account: BillableAccount }) {
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const [closing, setClosing] = useState(false);
+    const reasons = account.open_reasons ?? [];
+
+    if (!account.can_close) {
+        return (
+            <div className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
+                <p className="m-0">
+                    El paciente sigue en atención. La cuenta se podrá facturar
+                    cuando termine:
+                </p>
+                {reasons.length > 0 && (
+                    <ul className="m-0 mt-1 list-disc pl-5 text-text-body">
+                        {reasons.map((r) => (
+                            <li key={r}>{r}</li>
+                        ))}
+                    </ul>
+                )}
+                {errors.account && (
+                    <p className="m-0 mt-1 text-error" role="alert">
+                        {errors.account}
+                    </p>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-accent-tip-border bg-accent-bg px-3 py-2 text-[13px] text-text-body">
+            <p className="m-0">
+                Esta atención ya terminó y no tiene nada pendiente: pásala a
+                facturar.
+            </p>
+            <button
+                type="button"
+                disabled={closing}
+                onClick={() => {
+                    setClosing(true);
+                    router.post(
+                        caja.accounts.close.url(account.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            onFinish: () => setClosing(false),
+                        },
+                    );
+                }}
+                className={primary}
+            >
+                <FileText className="h-4 w-4" />
+                Pasar a facturar
+            </button>
+        </div>
+    );
+}
 
 const primary =
     'inline-flex h-9 flex-none cursor-pointer items-center gap-2 rounded-[10px] border-0 bg-primary px-[14px] font-medium whitespace-nowrap text-white shadow-sm hover:bg-primary-hover';
@@ -159,10 +220,7 @@ export default function AccountPanel({
             </div>
 
             {account?.status === 'abierta' && (
-                <p className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
-                    El paciente sigue en atención. La cuenta se podrá facturar
-                    cuando el médico le dé el alta.
-                </p>
+                <OpenAccountNotice account={account} />
             )}
             {blocked && (
                 <p className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">

@@ -77,7 +77,9 @@ function toItems(
             group,
             patient: a.patient.full_name,
             reference: a.patient.expediente_number,
-            detail: `Atención ${dayMonth(a.service_date)}`,
+            detail:
+                `Atención ${dayMonth(a.service_date)}` +
+                (a.can_close ? ' · nada pendiente' : ''),
             amount: a.total,
         });
 
