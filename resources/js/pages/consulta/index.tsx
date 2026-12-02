@@ -13,6 +13,7 @@ import ConsultaActions from './components/ConsultaActions';
 import AttendPatientDialog from './components/AttendPatientDialog';
 import UnclosedConsultations from './components/UnclosedConsultations';
 import EmptyState from '@/components/cemerog/EmptyState';
+import consulta from '@/routes/consulta';
 import type { PrescriptionData } from './types';
 
 /** Everything the page shows of the active patient; loaded together */
@@ -294,6 +295,11 @@ export default function ConsultaIndex({
                             chargesTotal={charges_total ?? 0}
                             labOrders={lab_orders ?? []}
                             imagingOrders={imaging_orders ?? []}
+                            printUrl={
+                                activeTurn.has_studies
+                                    ? consulta.estudios.print.url(activeTurn.id)
+                                    : null
+                            }
                         />
                     )}
                 </>

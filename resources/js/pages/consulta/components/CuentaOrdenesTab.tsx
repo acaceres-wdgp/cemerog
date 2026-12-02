@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Printer } from 'lucide-react';
 import ImagingOrderRow from '@/components/img/ImagingOrderRow';
 import type { ImagingOrderWithReport } from '@/components/img/types';
 import CancelLabOrderDialog from '@/components/lab/CancelLabOrderDialog';
@@ -16,6 +17,8 @@ type Props = {
     chargesTotal: number;
     labOrders?: LabOrderSummary[];
     imagingOrders?: ImagingOrderWithReport[];
+    /** The indication of the studies of this consultation, to print */
+    printUrl?: string | null;
 };
 
 export default function CuentaOrdenesTab({
@@ -23,6 +26,7 @@ export default function CuentaOrdenesTab({
     chargesTotal,
     labOrders = [],
     imagingOrders = [],
+    printUrl = null,
 }: Props) {
     const [cancelling, setCancelling] = useState<LabOrderSummary | null>(null);
     const [cancellingImg, setCancellingImg] =
@@ -32,8 +36,21 @@ export default function CuentaOrdenesTab({
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-4">
             {/* Órdenes panel */}
             <div className="overflow-hidden rounded-[14px] border border-card-border bg-white">
-                <div className="px-[18px] py-[14px] font-serif text-[16px] font-semibold text-text-heading">
-                    Órdenes
+                <div className="flex items-center justify-between gap-3 px-[18px] py-[14px]">
+                    <span className="font-serif text-[16px] font-semibold text-text-heading">
+                        Órdenes
+                    </span>
+                    {printUrl && (
+                        <a
+                            href={printUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"
+                        >
+                            <Printer className="h-4 w-4" />
+                            Imprimir indicación
+                        </a>
+                    )}
                 </div>
                 {labOrders.length + imagingOrders.length === 0 ? (
                     <div className="p-5 text-center text-[13px] text-muted">

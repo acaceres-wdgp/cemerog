@@ -6,6 +6,7 @@ import {
     BedDouble,
     CalendarPlus,
     CheckCircle,
+    Printer,
     ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -140,6 +141,17 @@ export default function ConsultaActions({
                         <FlaskConical className="h-4 w-4" />
                         Ordenar estudios
                     </button>
+                    {turn.has_studies && (
+                        <a
+                            href={consulta.estudios.print.url(turn.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-sans text-sm font-medium whitespace-nowrap text-secondary-fg hover:bg-accent-bg"
+                        >
+                            <Printer className="h-4 w-4" />
+                            Imprimir indicación
+                        </a>
+                    )}
                     <button
                         type="button"
                         onClick={() => setScheduling(true)}
