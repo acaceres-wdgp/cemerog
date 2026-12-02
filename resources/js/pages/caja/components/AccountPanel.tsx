@@ -34,7 +34,7 @@ function OpenAccountNotice({
 
     if (!account.can_close) {
         return (
-            <div className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
+            <div className="rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
                 <p className="m-0">
                     El paciente sigue en atención. La cuenta se podrá facturar
                     cuando termine:
@@ -77,7 +77,7 @@ function OpenAccountNotice({
     }
 
     return (
-        <div className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-accent-tip-border bg-accent-bg px-3 py-2 text-[13px] text-text-body">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-accent-tip-border bg-accent-bg px-3 py-2 text-[13px] text-text-body">
             <p className="m-0">
                 Esta atención ya terminó y no tiene nada pendiente: pásala a
                 facturar.
@@ -251,24 +251,27 @@ export default function AccountPanel({
                 </div>
             </div>
 
-            {account?.status === 'abierta' && (
-                <OpenAccountNotice
-                    account={account}
-                    canCloseStuck={canCloseAccounts}
-                />
-            )}
-            {blocked && (
-                <p className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
-                    La caja está abierta por {shift?.opened_by}. Solo esa
-                    persona puede cobrar en este turno.
-                </p>
-            )}
-            {invoice?.status === 'anulada' && (
-                <p className="mx-5 mt-4 rounded-[10px] bg-muted-bg px-3 py-2 text-[13px] text-muted">
-                    Anulada por {invoice.voided_by} el {invoice.voided_at}:{' '}
-                    {invoice.void_reason}
-                </p>
-            )}
+            {/* Notices, apart from the header and the charges; hidden when there are none */}
+            <div className="flex flex-col gap-3 px-5 py-4 empty:hidden">
+                {account?.status === 'abierta' && (
+                    <OpenAccountNotice
+                        account={account}
+                        canCloseStuck={canCloseAccounts}
+                    />
+                )}
+                {blocked && (
+                    <p className="rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
+                        La caja está abierta por {shift?.opened_by}. Solo esa
+                        persona puede cobrar en este turno.
+                    </p>
+                )}
+                {invoice?.status === 'anulada' && (
+                    <p className="rounded-[10px] bg-muted-bg px-3 py-2 text-[13px] text-muted">
+                        Anulada por {invoice.voided_by} el {invoice.voided_at}:{' '}
+                        {invoice.void_reason}
+                    </p>
+                )}
+            </div>
 
             <ChargesTable rows={rows} />
 
