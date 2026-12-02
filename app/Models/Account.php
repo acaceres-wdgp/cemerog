@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $status
  * @property Carbon $opened_at
  * @property Carbon|null $closed_at
+ * @property int|null $closed_by administrator who closed it by hand
+ * @property string|null $close_reason why it was closed by hand
  * @property-read Patient $patient
  * @property-read Collection<int, AccountCharge> $charges
  * @property-read Collection<int, Invoice> $invoices
@@ -27,6 +29,8 @@ class Account extends Model
         'status',
         'opened_at',
         'closed_at',
+        'closed_by',
+        'close_reason',
     ];
 
     protected $casts = [
