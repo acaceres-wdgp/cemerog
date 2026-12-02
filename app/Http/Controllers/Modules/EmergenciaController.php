@@ -50,6 +50,9 @@ class EmergenciaController extends Controller
         return Inertia::render('emergencia/show', [
             'emergency' => $presenter->detail($emergency),
             'vitals' => $presenter->vitals($emergency),
+            // Reloaded alone every few seconds, so everyone sees new ones
+            'instructions' => fn () => $presenter->instructions($emergency),
+            'can_add_instructions' => $emergency->isActive() && $user->doctor !== null,
             'applications' => $presenter->applications($emergency),
             'catalog' => $emergency->isActive() ? $presenter->catalog() : [],
             'routes' => EmergencyApplicationRequest::ROUTES,

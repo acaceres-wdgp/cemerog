@@ -6,6 +6,7 @@ use App\Models\Admission;
 use App\Models\Emergency;
 use App\Models\EmergencyApplication;
 use App\Models\EmergencyCubicle;
+use App\Models\EmergencyInstruction;
 use App\Models\EmergencyVital;
 use App\Models\InventoryItem;
 use Illuminate\Support\Collection;
@@ -50,9 +51,7 @@ class EmergencyPresenter
         return [
             ...$this->row($e),
             'arrived_on' => ClinicTime::dateTime($e->arrived_at),
-            // «Instrucciones del doctor» given when sent from Consulta
-            'doctor_instructions' => $e->doctor_instructions,
-            'instructions_from' => $e->doctor->name,
+            // Came from Consulta (says why there may be no instructions)
             'from_consulta' => $e->turn_id !== null,
             'patient' => [
                 ...$this->row($e)['patient'],
@@ -70,6 +69,23 @@ class EmergencyPresenter
                 'charges_count' => $charges->count(),
             ],
         ];
+    }
+
+    /**
+     * «Instrucciones del doctor», newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function instructions(Emergency $e): array
+    {
+        return $e->instructions()->with('author')->get()
+            ->map(fn (EmergencyInstruction $i): array => [
+                'id' => $i->id,
+                'text' => $i->text,
+                'author' => $i->author->name,
+                'at' => ClinicTime::dateTime($i->created_at),
+                'source' => $i->source,
+            ])->values()->all();
     }
 
     /**

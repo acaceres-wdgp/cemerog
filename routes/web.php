@@ -20,6 +20,7 @@ use App\Http\Controllers\Modules\DoctoresController;
 use App\Http\Controllers\Modules\EmergenciaController;
 use App\Http\Controllers\Modules\EmergencyCareController;
 use App\Http\Controllers\Modules\EmergencyConfigController;
+use App\Http\Controllers\Modules\EmergencyInstructionController;
 use App\Http\Controllers\Modules\EntradaController;
 use App\Http\Controllers\Modules\FacturasController;
 use App\Http\Controllers\Modules\HabsController;
@@ -173,6 +174,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
         Route::get('/pacientes/buscar', [EmergenciaController::class, 'searchPatients'])->name('emergencia.pacientes.buscar');
         Route::get('/{emergency}', [EmergenciaController::class, 'show'])->whereNumber('emergency')->name('emergencia.show');
         Route::post('/{emergency}/signos-vitales', [EmergencyCareController::class, 'storeVitals'])->name('emergencia.vitals.store');
+        Route::post('/{emergency}/instrucciones', [EmergencyInstructionController::class, 'store'])->name('emergencia.instructions.store');
         Route::post('/{emergency}/aplicaciones', [EmergencyCareController::class, 'storeApplication'])->name('emergencia.applications.store');
         Route::post('/{emergency}/alta', [EmergencyCareController::class, 'discharge'])->name('emergencia.discharge');
         Route::post('/{emergency}/estudios', [StudyOrderController::class, 'storeFromEmergency'])->name('emergencia.estudios.store');

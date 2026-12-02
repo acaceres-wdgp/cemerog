@@ -11,15 +11,29 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockPost, mockPatch } = vi.hoisted(() => ({
+const { mockPost, mockPatch, mockPoll, mockToast } = vi.hoisted(() => ({
     mockPost: vi.fn(),
     mockPatch: vi.fn(),
+    mockPoll: vi.fn(),
+    mockToast: vi.fn(),
+}));
+
+vi.mock('sonner', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('sonner')>()),
+    toast: Object.assign(vi.fn(), {
+        info: mockToast,
+        success: vi.fn(),
+        error: vi.fn(),
+    }),
 }));
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
     router: { post: mockPost, patch: mockPatch, get: vi.fn(), visit: vi.fn() },
-    usePage: () => ({ props: { errors: {} } }),
+    usePage: () => ({
+        props: { errors: {}, auth: { user: { name: 'Lic. Rosa' } } },
+    }),
+    usePoll: mockPoll,
 }));
 
 import EmergenciaShow from '@/pages/emergencia/show';
@@ -53,8 +67,6 @@ const emergency: EmergencyDetail = {
         expediente_number: 'P-00009',
     },
     account: { id: 1, total: 150000, charges_count: 1 },
-    doctor_instructions: null,
-    instructions_from: 'Dr. Franklin Rodríguez',
     from_consulta: false,
 };
 
@@ -96,25 +108,40 @@ const renderShow = (overrides = {}) =>
 describe('Detalle de Emergencia', () => {
     beforeEach(() => mockPost.mockClear());
 
-    it("shows the doctor's instructions from Consulta between the patient and the exit", () => {
-        renderShow({
-            emergency: {
-                ...emergency,
-                from_consulta: true,
-                doctor_instructions:
-                    'Canalizar vía periférica.\nEKG y troponina.',
-            },
-        });
+    const instructions = [
+        {
+            id: 2,
+            text: 'Repetir troponina en 3 horas.',
+            author: 'Dra. Patricia Inoa',
+            at: '31/10/2026 10:30 AM',
+            source: 'emergencia' as const,
+        },
+        {
+            id: 1,
+            text: 'Canalizar vía periférica.\nEKG y troponina.',
+            author: 'Dr. Franklin Rodríguez',
+            at: '31/10/2026 9:05 AM',
+            source: 'consulta' as const,
+        },
+    ];
+
+    it("lists the doctor's instructions between the patient and the exit", () => {
+        renderShow({ instructions });
 
         const card = screen.getByRole('region', {
             name: 'Instrucciones del doctor',
         });
-        expect(card.textContent).toContain('Canalizar vía periférica.');
-        expect(card.textContent).toContain('EKG y troponina.');
-        expect(card.textContent).toContain(
-            'Dr. Franklin Rodríguez · 31/10/2026 09:05',
-        );
-        // Between «Datos del paciente» and «Salida del paciente»
+        const items = within(card).getAllByRole('listitem');
+        expect(items).toHaveLength(2);
+        expect(items[0].textContent).toContain('Repetir troponina en 3 horas.');
+        expect(items[0].textContent).toContain('Dra. Patricia Inoa');
+        expect(items[1].textContent).toContain('EKG y troponina.');
+        expect(items[1].textContent).toContain('al pasar desde Consulta');
+        // A nurse sees them but cannot add
+        expect(
+            within(card).queryByRole('button', { name: /Agregar/ }),
+        ).toBeNull();
+
         const titles = screen
             .getAllByRole('heading', { level: 2 })
             .map((h) => h.textContent);
@@ -127,14 +154,95 @@ describe('Detalle de Emergencia', () => {
         );
     });
 
+    it('reloads only the instructions every 15 seconds while the emergency is active', () => {
+        mockPoll.mockClear();
+        renderShow();
+        expect(mockPoll).toHaveBeenCalledWith(
+            15000,
+            { only: ['instructions'] },
+            { autoStart: true },
+        );
+
+        cleanup();
+        mockPoll.mockClear();
+        renderShow({ emergency: { ...emergency, status: 'alta' } });
+        expect(mockPoll).toHaveBeenCalledWith(
+            15000,
+            { only: ['instructions'] },
+            { autoStart: false },
+        );
+    });
+
+    it('marks the instructions that arrive while the screen is open', () => {
+        mockToast.mockClear();
+        const { rerender } = render(
+            <EmergenciaShow
+                emergency={emergency}
+                vitals={[]}
+                applications={[]}
+                catalog={catalog}
+                routes={['IV']}
+                can_discharge={false}
+                free_cubicles={[]}
+                instructions={[instructions[1]]}
+            />,
+        );
+        expect(screen.queryByText('Nueva')).toBeNull();
+
+        rerender(
+            <EmergenciaShow
+                emergency={emergency}
+                vitals={[]}
+                applications={[]}
+                catalog={catalog}
+                routes={['IV']}
+                can_discharge={false}
+                free_cubicles={[]}
+                instructions={instructions}
+            />,
+        );
+
+        const item = screen
+            .getByText('Repetir troponina en 3 horas.')
+            .closest('li')!;
+        expect(within(item).getByText('Nueva')).toBeTruthy();
+        expect(mockToast).toHaveBeenCalledWith(
+            'Nueva instrucción de Dra. Patricia Inoa',
+        );
+    });
+
+    it('a doctor adds an instruction from the card', () => {
+        renderShow({ instructions, can_add_instructions: true });
+
+        const card = screen.getByRole('region', {
+            name: 'Instrucciones del doctor',
+        });
+        fireEvent.click(
+            within(card).getByRole('button', { name: 'Agregar instrucción' }),
+        );
+        const dialog = screen.getByRole('dialog', {
+            name: 'Agregar instrucción',
+        });
+        const submit = within(dialog).getByRole('button', {
+            name: 'Agregar instrucción',
+        });
+        expect(submit).toBeDisabled();
+        fireEvent.change(within(dialog).getByLabelText(/Instrucción/), {
+            target: { value: 'Si la presión baja de 90/60, avisarme.' },
+        });
+        fireEvent.click(submit);
+
+        expect(mockPost).toHaveBeenCalledWith(
+            '/emergencia/4/instrucciones',
+            { text: 'Si la presión baja de 90/60, avisarme.' },
+            expect.anything(),
+        );
+    });
+
     it('says when there are no instructions', () => {
         renderShow();
         expect(
-            within(
-                screen.getByRole('region', {
-                    name: 'Instrucciones del doctor',
-                }),
-            ).getByText(/llegó directo a emergencia/),
+            screen.getByText('Aún no hay instrucciones del médico.'),
         ).toBeTruthy();
 
         cleanup();

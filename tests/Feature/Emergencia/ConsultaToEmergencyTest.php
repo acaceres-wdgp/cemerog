@@ -8,12 +8,14 @@ use App\Models\AccountCharge;
 use App\Models\Doctor;
 use App\Models\Emergency;
 use App\Models\EmergencyCubicle;
+use App\Models\EmergencyInstruction;
 use App\Models\Patient;
 use App\Models\Setting;
 use App\Models\Specialty;
 use App\Models\Turn;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
@@ -100,13 +102,19 @@ test('the doctor\'s instructions go with the patient to emergency', function () 
         ->assertSessionHasNoErrors();
 
     $emergency = Emergency::firstOrFail();
-    expect($emergency->doctor_instructions)->toBe($instructions);
+    $first = EmergencyInstruction::sole();
+    expect($first->emergency_id)->toBe($emergency->id)
+        ->and($first->text)->toBe($instructions)
+        ->and($first->source)->toBe('consulta')
+        ->and($first->created_by)->toBe($this->medico->id);
 
     $this->actingAs($this->medico)
         ->get("/emergencia/{$emergency->id}")
         ->assertInertia(fn ($page) => $page
-            ->where('emergency.doctor_instructions', $instructions)
-            ->where('emergency.instructions_from', $this->doctor->name)
+            ->has('instructions', 1)
+            ->where('instructions.0.text', $instructions)
+            ->where('instructions.0.author', $this->medico->name)
+            ->where('instructions.0.source', 'consulta')
             ->where('emergency.from_consulta', true)
         );
 });
@@ -126,21 +134,36 @@ test('the instructions are optional and have a limit', function () {
         ->post("/consulta/turnos/{$turn->id}/emergencia", ['cubicle_id' => $this->cub2->id, 'reason' => 'Dolor torácico'])
         ->assertSessionHasNoErrors();
 
-    $emergency = Emergency::firstOrFail();
-    expect($emergency->doctor_instructions)->toBeNull();
+    expect(EmergencyInstruction::count())->toBe(0);
     $this->actingAs($this->medico)
-        ->get("/emergencia/{$emergency->id}")
-        ->assertInertia(fn ($page) => $page->where('emergency.doctor_instructions', null));
+        ->get('/emergencia/'.Emergency::firstOrFail()->id)
+        ->assertInertia(fn ($page) => $page->has('instructions', 0));
 });
 
-test('the doctor instructions migration can be rolled back', function () {
-    $path = 'database/migrations/2026_12_02_100000_add_doctor_instructions_to_emergencies.php';
+test('the instructions migrations can be rolled back, keeping the text', function () {
+    $first = 'database/migrations/2026_12_02_100000_add_doctor_instructions_to_emergencies.php';
+    $list = 'database/migrations/2026_12_03_100000_create_emergency_instructions_table.php';
+    $turn = turnInConsulta($this->doctor, $this->patient);
+    $this->actingAs($this->medico)->post("/consulta/turnos/{$turn->id}/emergencia", [
+        'cubicle_id' => $this->cub2->id, 'reason' => 'Dolor', 'doctor_instructions' => 'EKG',
+    ]);
+    $emergency = Emergency::firstOrFail();
+    EmergencyInstruction::create(['emergency_id' => $emergency->id, 'text' => 'Troponina en 3 horas', 'created_by' => $this->medico->id]);
 
-    Artisan::call('migrate:rollback', ['--path' => $path]);
+    Artisan::call('migrate:rollback', ['--path' => $list]);
+    expect(Schema::hasTable('emergency_instructions'))->toBeFalse()
+        ->and(DB::table('emergencies')->value('doctor_instructions'))->toBe("EKG\n\nTroponina en 3 horas");
+
+    Artisan::call('migrate:rollback', ['--path' => $first]);
     expect(Schema::hasColumn('emergencies', 'doctor_instructions'))->toBeFalse();
 
-    Artisan::call('migrate', ['--path' => $path]);
-    expect(Schema::hasColumn('emergencies', 'doctor_instructions'))->toBeTrue();
+    Artisan::call('migrate', ['--path' => $first]);
+    DB::table('emergencies')->update(['doctor_instructions' => 'Reposo']);
+    Artisan::call('migrate', ['--path' => $list]);
+    expect(Schema::hasColumn('emergencies', 'doctor_instructions'))->toBeFalse()
+        ->and(EmergencyInstruction::sole()->text)->toBe('Reposo')
+        ->and(EmergencyInstruction::sole()->source)->toBe('consulta')
+        ->and(EmergencyInstruction::sole()->created_by)->toBe($this->medico->id);
 });
 
 test('only the doctor of an open turn can send it to emergency', function () {
