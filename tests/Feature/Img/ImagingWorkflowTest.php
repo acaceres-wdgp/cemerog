@@ -37,6 +37,10 @@ beforeEach(function () {
 
 function performed(ImagingOrder $order, User $user): ImagingOrder
 {
+    // From Consulta: imaging bills it before performing it
+    if ($order->fresh()->needsBilling()) {
+        test()->actingAs($user)->post("/imagenes/ordenes/{$order->id}/facturar")->assertSessionHasNoErrors();
+    }
     test()->actingAs($user)->post("/imagenes/ordenes/{$order->id}/realizado")->assertSessionHasNoErrors();
 
     return $order->fresh();

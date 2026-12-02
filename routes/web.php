@@ -222,6 +222,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/imagenes')->middleware('permission:module.img.access')->group(function () {
         Route::get('/', [ImgController::class, 'index'])->name('img');
         Route::get('/ordenes/{order}', [ImgController::class, 'show'])->name('img.orders.show');
+        Route::post('/ordenes/{order}/facturar', [ImgController::class, 'bill'])->name('img.orders.bill');
         Route::post('/ordenes/{order}/realizado', [ImgController::class, 'perform'])->name('img.orders.perform');
         Route::post('/ordenes/{order}/informe', [ImgController::class, 'saveReport'])->name('img.orders.report');
         Route::post('/ordenes/{order}/firmar', [ImgController::class, 'sign'])->name('img.orders.sign');

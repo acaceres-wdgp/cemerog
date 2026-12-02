@@ -14,8 +14,8 @@ import LabStatusPill from '@/components/lab/LabStatusPill';
 import { ageLabel } from '@/lib/patient';
 import { lab } from '@/routes';
 import caja from '@/routes/caja';
+import BillStudyButton from '@/components/lab/BillStudyButton';
 import * as orders from '@/routes/lab/orders';
-import BillOrderButton from './components/BillOrderButton';
 import ResultsCategory from './components/ResultsCategory';
 import type { LabDetail } from './types';
 
@@ -105,7 +105,14 @@ export default function LabShow({ order }: { order: LabDetail }) {
                         Cancelar orden
                     </button>
                     {order.needs_billing ? (
-                        <BillOrderButton order={order} className={primary} />
+                        <BillStudyButton
+                            url={orders.bill.url(order.id)}
+                            patient={order.patient.full_name}
+                            number={order.number}
+                            total={order.total}
+                            studies={order.tests}
+                            className={primary}
+                        />
                     ) : (
                         <button
                             type="button"

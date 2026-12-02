@@ -2,18 +2,26 @@ import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import ConfirmDialog from '@/components/cemerog/ConfirmDialog';
 import { formatMoney } from '@/lib/money';
-import * as orders from '@/routes/lab/orders';
-import type { LabRow } from '../types';
 
 /**
- * «Facturar» an order «Indicada» from Consulta, after confirming: an invoice
- * with only these analyses and the results code; paid in Caja.
+ * «Facturar» a study «Indicado» from Consulta (lab or imaging), after
+ * confirming: an invoice with only those studies and the results code;
+ * paid in Caja (ADR-030).
  */
-export default function BillOrderButton({
-    order,
+export default function BillStudyButton({
+    url,
+    patient,
+    number,
+    total,
+    studies,
     className,
 }: {
-    order: LabRow;
+    url: string;
+    patient: string;
+    number: string;
+    /** In centavos */
+    total: number;
+    studies: string[];
     className: string;
 }) {
     const [open, setOpen] = useState(false);
@@ -22,7 +30,7 @@ export default function BillOrderButton({
     const bill = () => {
         setSending(true);
         router.post(
-            orders.bill.url(order.id),
+            url,
             {},
             {
                 preserveScroll: true,
@@ -48,19 +56,20 @@ export default function BillOrderButton({
                 open={open}
                 onOpenChange={setOpen}
                 title="Facturar orden"
-                description={`${order.patient.full_name} · ${order.number}`}
+                description={`${patient} · ${number}`}
                 confirmLabel="Facturar"
                 onConfirm={bill}
                 isLoading={sending}
             >
                 <p className="m-0 text-[14px] text-text-body">
-                    Se emite una factura solo con estos análisis por{' '}
-                    <strong>{formatMoney(order.total)}</strong>, con el código
+                    Se emite una factura solo con{' '}
+                    {studies.length === 1 ? 'este estudio' : 'estos estudios'}{' '}
+                    por <strong>{formatMoney(total)}</strong>, con el código
                     para ver los resultados en línea. El cobro se registra en
                     Caja.
                 </p>
                 <p className="m-0 mt-1 text-[13px] text-text-secondary">
-                    {order.tests.join(' · ')}
+                    {studies.join(' · ')}
                 </p>
             </ConfirmDialog>
         </>

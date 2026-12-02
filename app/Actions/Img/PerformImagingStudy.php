@@ -26,8 +26,18 @@ class PerformImagingStudy
     {
         return DB::transaction(function () use ($order, $user): ImagingOrder {
             $order = ImagingOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($order->status !== 'ordenada') {
+            if ($order->needsBilling()) {
+                throw ValidationException::withMessages(['order' => 'Factura el estudio antes de realizarlo.']);
+            }
+            if (! $order->readyToPerform()) {
                 throw ValidationException::withMessages(['order' => 'Este estudio ya se registró como realizado.']);
+            }
+
+            // Billed before (Consulta, without consulta): already charged on its invoice
+            if ($order->billedFirst()) {
+                $order->update(['status' => 'realizado', 'performed_at' => now(), 'performed_by' => $user->id]);
+
+                return $order;
             }
 
             $account = $this->accountFor($order);

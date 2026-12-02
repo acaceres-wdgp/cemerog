@@ -62,6 +62,19 @@ class ImagingOrder extends Model
         return $this->status === 'ordenada' && $this->billedFirst();
     }
 
+    /** The invoice of a study billed before it is done (the latest not voided) */
+    public function billedInvoice(): ?Invoice
+    {
+        $accountId = $this->billedFirst() && $this->account_charge_id !== null
+            ? AccountCharge::whereKey($this->account_charge_id)->value('account_id')
+            : null;
+
+        return $accountId === null ? null : Invoice::where('account_id', $accountId)
+            ->where('status', '!=', 'anulada')
+            ->latest('id')
+            ->first();
+    }
+
     /** Ready to be performed: billed, or ordered when charged when performed */
     public function readyToPerform(): bool
     {

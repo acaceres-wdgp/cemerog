@@ -135,9 +135,14 @@ class RegistroController extends Controller
                 $existingPatient, $patientData, $labIds, $imagingIds, $validated['external_doctor'] ?? null, $user,
             );
 
-            Toast::success(OrderStudies::message($result['numbers'])." {$result['patient']->full_name} pasa a realizarse los estudios.");
+            Toast::success(OrderStudies::message($result['numbers'])." Factura {$result['invoice']->number} emitida para {$result['patient']->full_name}.");
 
-            // Straight to the queue of what was ordered, when the user can see it
+            // Billed right away: whoever collects opens it in Caja
+            if ($user->can('module.caja.access')) {
+                return redirect()->route('caja', ['factura' => $result['invoice']->id]);
+            }
+
+            // Else straight to the queue of what was ordered, when the user can see it
             $route = match (true) {
                 $labIds !== [] && $user->can('module.lab.access') => 'lab',
                 $imagingIds !== [] && $user->can('module.img.access') => 'img',

@@ -230,3 +230,49 @@ describe('Imágenes · informe', () => {
         );
     });
 });
+
+describe('Imágenes · facturar antes del estudio', () => {
+    it('a study from Consulta is billed first, after confirming', () => {
+        mockPost.mockClear();
+        renderShow(order('ordenada', { needs_billing: true }));
+
+        expect(screen.getByText(/factúralo para realizarlo/)).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: /Estudio realizado/ }),
+        ).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Facturar' }));
+        const dialog = screen.getByRole('dialog', { name: 'Facturar orden' });
+        expect(dialog.textContent).toContain('RD$1,500.00');
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Facturar' }),
+        );
+        expect(mockPost).toHaveBeenCalledWith(
+            '/imagenes/ordenes/8/facturar',
+            {},
+            expect.anything(),
+        );
+    });
+
+    it('billed: prints the invoice and is marked as performed', () => {
+        mockPost.mockClear();
+        renderShow(
+            order('facturada', { invoice: { id: 41, number: 'F-0000041' } }),
+        );
+
+        expect(screen.getByText(/Facturado \(F-0000041\)/)).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: /Imprimir factura/ }),
+        ).toHaveAttribute('href', '/facturacion/facturas/41/imprimir');
+        expect(
+            screen.queryByRole('button', { name: /Cancelar orden/ }),
+        ).toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', { name: /Estudio realizado/ }),
+        );
+        expect(mockPost).toHaveBeenCalledWith(
+            '/imagenes/ordenes/8/realizado',
+            {},
+            expect.anything(),
+        );
+    });
+});

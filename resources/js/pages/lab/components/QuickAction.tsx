@@ -3,9 +3,9 @@ import { Link, router } from '@inertiajs/react';
 import { Printer, Receipt } from 'lucide-react';
 import { LAB_STATUS } from '@/components/lab/types';
 import caja from '@/routes/caja';
+import BillStudyButton from '@/components/lab/BillStudyButton';
 import * as orders from '@/routes/lab/orders';
 import type { LabRow } from '../types';
-import BillOrderButton from './BillOrderButton';
 
 const btn =
     'inline-flex h-8 cursor-pointer items-center rounded-[10px] border border-secondary-border bg-secondary-bg px-3 text-[13px] font-medium whitespace-nowrap text-text-body hover:bg-accent-bg';
@@ -33,7 +33,14 @@ export default function QuickAction({ order }: { order: LabRow }) {
     return (
         <div className="flex justify-end gap-1.5" onClick={stop}>
             {order.needs_billing && order.status === 'ordenada' && (
-                <BillOrderButton order={order} className={primaryBtn} />
+                <BillStudyButton
+                    url={orders.bill.url(order.id)}
+                    patient={order.patient.full_name}
+                    number={order.number}
+                    total={order.total}
+                    studies={order.tests}
+                    className={primaryBtn}
+                />
             )}
             {sampleNext && (
                 <button

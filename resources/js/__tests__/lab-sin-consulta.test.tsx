@@ -134,7 +134,7 @@ describe('Registro · Solo análisis o imágenes', () => {
             screen.getByText('Selecciona al menos un estudio.'),
         ).toBeTruthy();
         const submit = screen.getByRole('button', {
-            name: /Registrar y crear orden/,
+            name: /Registrar y facturar orden/,
         });
         expect(submit).toBeDisabled();
 
@@ -146,7 +146,7 @@ describe('Registro · Solo análisis o imágenes', () => {
             screen.getByRole('checkbox', { name: /Sonografía abdominal/ }),
         );
         expect(screen.getByText(/Ayuno de 8 horas/)).toBeTruthy();
-        expect(screen.getByText('Cargo al realizar los estudios')).toBeTruthy();
+        expect(screen.getByText('Total a facturar')).toBeTruthy();
         expect(screen.getByText('RD$1,700.00')).toBeTruthy();
         fireEvent.change(screen.getByLabelText('Médico que indica'), {
             target: { value: 'Dra. Pérez' },

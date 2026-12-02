@@ -99,12 +99,12 @@ export function StudiesSummary({
                 ))
             )}
             <div className="mt-1 flex justify-between font-semibold text-text-heading">
-                <span>Cargo al realizar los estudios</span>
+                <span>Total a facturar</span>
                 <span className="tabular-nums">{formatMoney(total)}</span>
             </div>
             <p className="m-0 text-[12px] text-muted">
-                Pasa a realizarse los estudios y luego paga en caja. Los
-                resultados quedan en su expediente.
+                Se factura al registrar, con el código para ver los resultados
+                en línea; paga en caja y pasa a realizarse los estudios.
             </p>
         </div>
     );

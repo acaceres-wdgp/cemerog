@@ -1,5 +1,6 @@
 export type ImagingStatus =
     | 'ordenada'
+    | 'facturada'
     | 'realizado'
     | 'borrador'
     | 'listo'
@@ -29,6 +30,10 @@ export type ImagingOrderSummary = {
     indication: string | null;
     cancel_reason: string | null;
     files_count: number;
+    /** «Indicada» from Consulta: imaging bills it before the study */
+    needs_billing?: boolean;
+    /** The invoice of a study billed before it is done */
+    invoice?: { id: number; number: string } | null;
 };
 
 export type ImagingAttachmentItem = {
@@ -56,20 +61,24 @@ export const IMG_STATUS: Record<
     ImagingStatus,
     { label: string; pill: string }
 > = {
-    ordenada: { label: 'Ordenada', pill: pill('state-espera') },
+    ordenada: { label: 'Indicada', pill: pill('state-espera') },
+    facturada: { label: 'Facturada', pill: pill('state-cita-confirmada') },
     realizado: { label: 'Realizado', pill: pill('state-consulta') },
     borrador: {
         label: 'Informe en redacción',
         pill: pill('state-internado'),
     },
     listo: { label: 'Informe listo', pill: 'bg-accent-bg text-accent-fg' },
-    entregado: { label: 'Entregado', pill: pill('state-cancelada') },
+    entregado: { label: 'Completado', pill: pill('state-cancelada') },
     cancelada: { label: 'Cancelada', pill: pill('state-cancelada') },
 };
 
 /** Still waiting for the study or its report */
 export const isImagingPending = (s: ImagingStatus) =>
-    s === 'ordenada' || s === 'realizado' || s === 'borrador';
+    s === 'ordenada' ||
+    s === 'facturada' ||
+    s === 'realizado' ||
+    s === 'borrador';
 
 /** «1.2 MB» */
 export function fileSize(bytes: number): string {

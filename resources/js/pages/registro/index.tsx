@@ -779,7 +779,7 @@ export default function RegistroIndex({
                                         {
                                             value: 'analisis',
                                             label: 'Solo análisis o imágenes',
-                                            desc: 'Sin consulta. Pasa a realizarse los estudios.',
+                                            desc: 'Sin consulta. Se factura al registrar.',
                                             disabled: false,
                                             tooltip: undefined,
                                         },
@@ -979,7 +979,7 @@ export default function RegistroIndex({
                                         <Check className="h-4 w-4" />
                                     )}
                                     {isStudies
-                                        ? 'Registrar y crear orden'
+                                        ? 'Registrar y facturar orden'
                                         : isEmergency
                                           ? 'Registrar y pasar a emergencia'
                                           : 'Registrar y crear atención'}
