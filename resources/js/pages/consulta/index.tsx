@@ -11,6 +11,7 @@ import RecetaTab from './components/RecetaTab';
 import CuentaOrdenesTab from './components/CuentaOrdenesTab';
 import ConsultaActions from './components/ConsultaActions';
 import AttendPatientDialog from './components/AttendPatientDialog';
+import UnclosedConsultations from './components/UnclosedConsultations';
 import EmptyState from '@/components/cemerog/EmptyState';
 import type { PrescriptionData } from './types';
 
@@ -68,6 +69,7 @@ export default function ConsultaIndex({
     charges_total,
     lab_orders,
     imaging_orders,
+    unclosed_turns = [],
 }: Props) {
     // The doctor attends one patient at a time: only a patient in consultation
     // is opened, the one of the URL when there are several
@@ -205,6 +207,8 @@ export default function ConsultaIndex({
                     </button>
                 </div>
             </div>
+
+            <UnclosedConsultations turns={unclosed_turns} />
 
             {attending && (
                 <AttendPatientDialog open onClose={() => setAttending(false)} />
