@@ -10,11 +10,17 @@ use App\Models\User;
 use App\Support\ClinicTime;
 use App\Support\InvoiceArea;
 use App\Support\InvoicePresenter;
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Caja › Facturas: every issued invoice, filtered by period, state, area,
@@ -25,43 +31,16 @@ class FacturasController extends Controller
 {
     private const PER_PAGE = 15;
 
-    private const PERIODS = ['hoy', 'semana', 'mes', 'todo'];
+    private const PERIODS = ['hoy', 'semana', 'mes', 'todo', 'rango'];
 
     private const STATES = ['pendiente', 'pagada', 'anulada'];
 
+    private const STATE_LABELS = ['pendiente' => 'Pendiente', 'pagada' => 'Pagada', 'anulada' => 'Anulada'];
+
     public function index(Request $request, InvoicePresenter $presenter, SearchPatients $searchPatients): Response
     {
-        $filters = [
-            'periodo' => in_array($request->query('periodo'), self::PERIODS, true) ? $request->query('periodo') : 'mes',
-            'estado' => in_array($request->query('estado'), self::STATES, true) ? $request->query('estado') : 'todas',
-            'area' => in_array($request->query('area'), InvoiceArea::all(), true) ? $request->query('area') : '',
-            'condicion' => in_array($request->query('condicion'), ['contado', 'credito'], true) ? $request->query('condicion') : '',
-            'cajero' => $request->integer('cajero') ?: '',
-            'q' => trim((string) $request->query('q', '')),
-        ];
-
-        // Everything but the state: the state tabs count over it
-        $base = Invoice::query();
-        $this->applyPeriod($base, $filters['periodo']);
-        if ($filters['area'] !== '') {
-            InvoiceArea::scope($base, $filters['area']);
-        }
-        if ($filters['condicion'] !== '') {
-            $filters['condicion'] === 'credito'
-                ? $base->whereNotNull('credit_due_date')
-                : $base->whereNull('credit_due_date');
-        }
-        if ($filters['cajero'] !== '') {
-            $base->where('issued_by', $filters['cajero']);
-        }
-        if ($filters['q'] !== '') {
-            $this->applySearch($base, $filters['q'], $searchPatients);
-        }
-
-        $listed = (clone $base)->when(
-            $filters['estado'] !== 'todas',
-            fn (Builder $q) => $q->where('status', $filters['estado']),
-        );
+        $filters = $this->filters($request);
+        [$base, $listed] = $this->queries($filters, $searchPatients);
 
         $page = (clone $listed)
             ->with(['patient', 'issuer', 'lines:id,invoice_id,type'])
@@ -75,7 +54,7 @@ class FacturasController extends Controller
 
         return Inertia::render('facturas/index', [
             'filters' => $filters,
-            'period_label' => $this->periodLabel($filters['periodo']),
+            'period_label' => $this->periodLabel($filters),
             'invoices' => [
                 'data' => collect($page->items())->map(fn (Invoice $i): array => $this->row($i))->all(),
                 'current_page' => $page->currentPage(),
@@ -104,27 +83,149 @@ class FacturasController extends Controller
         ]);
     }
 
-    /** @param  Builder<Invoice>  $query */
-    private function applyPeriod(Builder $query, string $period): void
+    /**
+     * «Exportar a Excel»: the invoices the screen lists with the same filters
+     * (all states unless one is chosen), oldest first, as a report reads.
+     */
+    public function export(Request $request, SearchPatients $searchPatients): StreamedResponse
     {
-        $now = Carbon::now(ClinicTime::TIMEZONE);
-        $from = match ($period) {
-            'hoy' => $now->copy()->startOfDay(),
-            'semana' => $now->copy()->startOfDay()->subDays(6),
-            'mes' => $now->copy()->startOfMonth(),
-            default => null,
-        };
-        if ($from !== null) {
-            // Dates are stored in the app time zone: compare in it, not in UTC
-            $query->where('issued_at', '>=', $from->setTimezone((string) config('app.timezone')));
-        }
+        $filters = $this->filters($request);
+        [, $listed] = $this->queries($filters, $searchPatients);
+        [$from, $to] = $this->range($filters);
+        $name = $from !== null && $to !== null
+            ? "facturas_{$from->format('Y-m-d')}_a_{$to->format('Y-m-d')}.xlsx"
+            : 'facturas_'.Carbon::now(ClinicTime::TIMEZONE)->format('Y-m-d').'.xlsx';
+
+        return response()->streamDownload(function () use ($listed): void {
+            $writer = new Writer;
+            $writer->openToFile('php://output');
+            $bold = (new Style)->withFontBold(true);
+            $date = (new Style)->withFormat('dd/mm/yyyy');
+            $money = (new Style)->withFormat('#,##0.00');
+            $writer->addRow(Row::fromValuesWithStyle(['Factura', 'Fecha', 'Paciente', 'Tipo', 'Estado', 'Monto (RD$)'], $bold));
+
+            (clone $listed)->with('patient')->orderBy('issued_at')->orderBy('id')
+                ->chunk(500, function ($invoices) use ($writer, $date, $money): void {
+                    foreach ($invoices as $invoice) {
+                        /** @var Invoice $invoice */
+                        $writer->addRow(new Row([
+                            Cell::fromValue($invoice->number),
+                            Cell::fromValue(new DateTimeImmutable($invoice->issued_at->copy()->setTimezone(ClinicTime::TIMEZONE)->format('Y-m-d')), $date),
+                            Cell::fromValue($invoice->patient->full_name),
+                            Cell::fromValue($invoice->credit_due_date ? 'Crédito' : 'Contado'),
+                            Cell::fromValue(self::STATE_LABELS[$invoice->status] ?? $invoice->status),
+                            Cell::fromValue($invoice->total / 100, $money),
+                        ]));
+                    }
+                });
+
+            $writer->close();
+        }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
-    private function periodLabel(string $period): string
+    /** @return array{periodo: string, desde: string, hasta: string, estado: string, area: string, condicion: string, cajero: int|string, q: string} */
+    private function filters(Request $request): array
+    {
+        $period = in_array($request->query('periodo'), self::PERIODS, true) ? (string) $request->query('periodo') : 'mes';
+        $date = fn (string $key): ?string => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query($key)) === 1
+            && strtotime((string) $request->query($key)) !== false ? (string) $request->query($key) : null;
+        $from = $date('desde');
+        $to = $date('hasta');
+        if ($period === 'rango') {
+            // Without dates: this month; dates given backwards are swapped
+            $now = Carbon::now(ClinicTime::TIMEZONE);
+            $from ??= $now->copy()->startOfMonth()->toDateString();
+            $to ??= $now->toDateString();
+            if ($from > $to) {
+                [$from, $to] = [$to, $from];
+            }
+        }
+
+        return [
+            'periodo' => $period,
+            'desde' => $period === 'rango' ? (string) $from : '',
+            'hasta' => $period === 'rango' ? (string) $to : '',
+            'estado' => in_array($request->query('estado'), self::STATES, true) ? (string) $request->query('estado') : 'todas',
+            'area' => in_array($request->query('area'), InvoiceArea::all(), true) ? (string) $request->query('area') : '',
+            'condicion' => in_array($request->query('condicion'), ['contado', 'credito'], true) ? (string) $request->query('condicion') : '',
+            'cajero' => $request->integer('cajero') ?: '',
+            'q' => trim((string) $request->query('q', '')),
+        ];
+    }
+
+    /**
+     * Everything but the state (the state tabs count over it), and what is listed.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{0: Builder<Invoice>, 1: Builder<Invoice>}
+     */
+    private function queries(array $filters, SearchPatients $searchPatients): array
+    {
+        $base = Invoice::query();
+        [$from, $to] = $this->range($filters);
+        if ($from !== null) {
+            // Dates are stored in the app time zone: compare in it, not in UTC
+            $base->where('issued_at', '>=', $from->setTimezone((string) config('app.timezone')));
+        }
+        if ($to !== null) {
+            $base->where('issued_at', '<=', $to->copy()->endOfDay()->setTimezone((string) config('app.timezone')));
+        }
+        if ($filters['area'] !== '') {
+            InvoiceArea::scope($base, $filters['area']);
+        }
+        if ($filters['condicion'] !== '') {
+            $filters['condicion'] === 'credito'
+                ? $base->whereNotNull('credit_due_date')
+                : $base->whereNull('credit_due_date');
+        }
+        if ($filters['cajero'] !== '') {
+            $base->where('issued_by', $filters['cajero']);
+        }
+        if ($filters['q'] !== '') {
+            $this->applySearch($base, $filters['q'], $searchPatients);
+        }
+
+        $listed = (clone $base)->when(
+            $filters['estado'] !== 'todas',
+            fn (Builder $q) => $q->where('status', $filters['estado']),
+        );
+
+        return [$base, $listed];
+    }
+
+    /**
+     * Start and end day of the period in the clinic's time zone (null: open)
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{0: Carbon|null, 1: Carbon|null}
+     */
+    private function range(array $filters): array
+    {
+        $now = Carbon::now(ClinicTime::TIMEZONE);
+
+        return match ($filters['periodo']) {
+            'hoy' => [$now->copy()->startOfDay(), null],
+            'semana' => [$now->copy()->startOfDay()->subDays(6), null],
+            'mes' => [$now->copy()->startOfMonth(), null],
+            'rango' => [
+                Carbon::parse((string) $filters['desde'], ClinicTime::TIMEZONE)->startOfDay(),
+                Carbon::parse((string) $filters['hasta'], ClinicTime::TIMEZONE)->startOfDay(),
+            ],
+            default => [null, null],
+        };
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private function periodLabel(array $filters): string
     {
         $now = Carbon::now(ClinicTime::TIMEZONE)->locale('es');
+        if ($filters['periodo'] === 'rango') {
+            [$from, $to] = $this->range($filters);
 
-        return match ($period) {
+            return 'Del '.$from?->format('d/m/Y').' al '.$to?->format('d/m/Y');
+        }
+
+        return match ($filters['periodo']) {
             'hoy' => 'Hoy · '.$now->format('d/m/Y'),
             'semana' => 'Del '.$now->copy()->subDays(6)->format('d/m').' al '.$now->format('d/m/Y'),
             'mes' => mb_convert_case($now->isoFormat('MMMM YYYY'), MB_CASE_TITLE),

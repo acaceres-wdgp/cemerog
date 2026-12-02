@@ -619,3 +619,14 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - Las colas muestran «hace N días» en las indicadas de días anteriores.
 
 **Consecuencias:** las colas se limpian solas siempre que el programador de Laravel esté activo en el servidor (Forge › Scheduler).
+
+## ADR-032: Exportar facturas a Excel con openspout
+
+**Contexto:** Caja necesita un reporte de facturas de una fecha a otra, con los filtros de la pantalla _Facturas_, que se pueda abrir en Excel (fecha, paciente, monto y contado/crédito). El proyecto no tenía librería de hojas de cálculo.
+
+**Decisión:**
+
+- `openspout/openspout` (^5.0) escribe el `.xlsx` en streaming: fila a fila, sin cargar todas las facturas en memoria. Necesita las extensiones `zip` y `xmlwriter` de PHP, que vienen en el PHP de Forge. Se descartó `phpoffice/phpspreadsheet` por ser mucho más pesada para solo escribir una tabla.
+- `GET /facturas/exportar` usa los mismos filtros que la pantalla, incluido el nuevo periodo «Rango» (`desde`/`hasta`). Las columnas son factura, fecha (como fecha de Excel), paciente, tipo, estado y monto en pesos (número con dos decimales; en la base sigue en centavos). Las filas van de la más antigua a la más reciente.
+
+**Consecuencias:** al desplegar hay que correr `composer install` (ya está en el script de `DEPLOYMENT.md`).

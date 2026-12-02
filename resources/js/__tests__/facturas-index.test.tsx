@@ -139,6 +139,8 @@ const detail: InvoiceListDetail = {
 const props = (overrides: Partial<FacturasProps> = {}): FacturasProps => ({
     filters: {
         periodo: 'mes',
+        desde: '',
+        hasta: '',
         estado: 'todas',
         area: '',
         condicion: '',
@@ -433,5 +435,70 @@ describe('Facturas', () => {
             'module.cxc.access',
             'module.pacientes.access',
         ];
+    });
+});
+
+describe('Reporte: rango de fechas y exportar a Excel', () => {
+    beforeEach(() => mockGet.mockClear());
+
+    it('filters between two dates', () => {
+        render(<FacturasIndex {...props()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Rango' }));
+        expect(mockGet).toHaveBeenLastCalledWith(
+            '/facturas?periodo=rango',
+            {},
+            expect.anything(),
+        );
+    });
+
+    it('changes «desde» and «hasta» of the range', () => {
+        render(
+            <FacturasIndex
+                {...props({
+                    filters: {
+                        ...props().filters,
+                        periodo: 'rango',
+                        desde: '2026-11-01',
+                        hasta: '2026-11-30',
+                    },
+                    period_label: 'Del 01/11/2026 al 30/11/2026',
+                })}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText('Desde'), {
+            target: { value: '2026-11-15' },
+        });
+        expect(mockGet).toHaveBeenLastCalledWith(
+            '/facturas?periodo=rango&desde=2026-11-15&hasta=2026-11-30',
+            {},
+            expect.anything(),
+        );
+        expect(screen.getByLabelText('Hasta')).toHaveValue('2026-11-30');
+    });
+
+    it('exports what is filtered', () => {
+        render(
+            <FacturasIndex
+                {...props({
+                    filters: {
+                        ...props().filters,
+                        periodo: 'rango',
+                        desde: '2026-11-01',
+                        hasta: '2026-11-30',
+                        condicion: 'credito',
+                        estado: 'pendiente',
+                    },
+                })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('link', { name: /Exportar a Excel/ }),
+        ).toHaveAttribute(
+            'href',
+            '/facturas/exportar?periodo=rango&desde=2026-11-01&hasta=2026-11-30&estado=pendiente&condicion=credito',
+        );
     });
 });
