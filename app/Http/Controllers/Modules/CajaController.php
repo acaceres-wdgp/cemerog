@@ -66,6 +66,7 @@ class CajaController extends Controller
                 ] : null,
             ] : null,
             'can_void' => $user->hasRole('administrador'),
+            'can_close_accounts' => $user->can(AdminCloseAccount::PERMISSION),
         ]);
     }
 }

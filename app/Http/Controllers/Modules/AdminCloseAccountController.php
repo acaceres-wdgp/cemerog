@@ -11,14 +11,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Caja › «En atención» › «Cerrar cuenta»: administrators only */
+/** Caja › «En atención» › «Cerrar cuenta»: administrators, or whoever was given the permission */
 class AdminCloseAccountController extends Controller
 {
     public function store(Request $request, Account $account, AdminCloseAccount $close): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($user->hasRole('administrador'), 403);
+        abort_unless($user->can(AdminCloseAccount::PERMISSION), 403);
 
         $data = $request->validate([
             'action' => ['required', Rule::in(AdminCloseAccount::ACTIONS)],

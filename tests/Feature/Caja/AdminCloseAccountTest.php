@@ -103,11 +103,33 @@ test('it needs a reason and a valid action', function () {
     expect($account->fresh()->status)->toBe('abierta');
 });
 
-test('only an administrator', function () {
+test('only an administrator or whoever was given the permission', function () {
     $account = stuckAccount($this, '2026-11-03', 'espera');
 
+    // Caja alone cannot, nor sees the button
     adminClose($this, $account, ['action' => 'anular', 'reason' => 'Se fue'], $this->caja)->assertForbidden();
+    $this->actingAs($this->caja)->get('/facturacion')->assertInertia(fn ($page) => $page->where('can_close_accounts', false));
     expect($account->fresh()->status)->toBe('abierta');
+
+    // The administrator gets it through the role
+    expect($this->admin->can('caja.cerrar-cuentas'))->toBeTrue();
+    $this->actingAs($this->admin)->get('/facturacion')->assertInertia(fn ($page) => $page->where('can_close_accounts', true));
+
+    // A cashier given the permission in «Usuarios y roles» can
+    $this->caja->givePermissionTo('caja.cerrar-cuentas');
+    $this->actingAs($this->caja->fresh())->get('/facturacion')->assertInertia(fn ($page) => $page->where('can_close_accounts', true));
+    adminClose($this, $account, ['action' => 'anular', 'reason' => 'Se fue sin ser atendido'], $this->caja->fresh())
+        ->assertSessionHasNoErrors();
+    expect($account->fresh()->status)->toBe('anulada')
+        ->and($account->fresh()->closed_by)->toBe($this->caja->id);
+});
+
+test('the permission is offered in «Usuarios y roles»', function () {
+    $this->actingAs($this->admin)->get('/admin/usuarios')->assertInertia(fn ($page) => $page
+        ->where('available_permissions', fn ($permissions) => collect($permissions)->contains(
+            fn ($p) => $p['name'] === 'caja.cerrar-cuentas' && $p['label'] === 'Cerrar y anular cuentas atascadas'
+        ))
+    );
 });
 
 test('not today\'s accounts, nor those of an emergency or a stay', function () {

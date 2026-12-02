@@ -97,6 +97,8 @@ export type CajaProps = {
     invoices: InvoiceSummary[];
     selected_invoice: InvoiceDetail | null;
     can_void: boolean;
+    /** Administrators, or whoever was given «Cerrar y anular cuentas atascadas» */
+    can_close_accounts?: boolean;
 };
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {

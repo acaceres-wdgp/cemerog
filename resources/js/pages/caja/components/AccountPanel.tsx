@@ -22,10 +22,10 @@ type Dialog = 'emit' | 'pay' | 'void' | 'code' | null;
  */
 function OpenAccountNotice({
     account,
-    isAdmin,
+    canCloseStuck,
 }: {
     account: BillableAccount;
-    isAdmin: boolean;
+    canCloseStuck: boolean;
 }) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const [closing, setClosing] = useState(false);
@@ -51,11 +51,11 @@ function OpenAccountNotice({
                         {errors.account}
                     </p>
                 )}
-                {isAdmin && account.admin_closable && (
+                {canCloseStuck && account.admin_closable && (
                     <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-divider pt-2">
                         <span>
-                            Es de un día anterior y se quedó abierta. Como
-                            administrador puedes cerrarla.
+                            Es de un día anterior y se quedó abierta. Tienes
+                            permiso para cerrarla.
                         </span>
                         <button
                             type="button"
@@ -120,10 +120,13 @@ export default function AccountPanel({
     account,
     invoice,
     canVoid,
+    canCloseAccounts = false,
 }: {
     account?: BillableAccount;
     invoice?: InvoiceDetail;
     canVoid: boolean;
+    /** «Cerrar cuenta» on an account stuck on an earlier day */
+    canCloseAccounts?: boolean;
 }) {
     const shift =
         (usePage().props as unknown as { cash_shift?: CashShiftProp | null })
@@ -249,7 +252,10 @@ export default function AccountPanel({
             </div>
 
             {account?.status === 'abierta' && (
-                <OpenAccountNotice account={account} isAdmin={canVoid} />
+                <OpenAccountNotice
+                    account={account}
+                    canCloseStuck={canCloseAccounts}
+                />
             )}
             {blocked && (
                 <p className="mx-5 mt-4 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">

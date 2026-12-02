@@ -14,6 +14,7 @@ export default function CajaIndex({
     invoices,
     selected_invoice,
     can_void,
+    can_close_accounts = false,
 }: CajaProps) {
     const [selection, setSelection] = useState<Selection>(
         selected_invoice
@@ -73,6 +74,7 @@ export default function CajaIndex({
                     account={account}
                     invoice={invoice}
                     canVoid={can_void}
+                    canCloseAccounts={can_close_accounts}
                 />
             ) : (
                 <div className="rounded-[14px] border border-card-border bg-white py-10 shadow-sm">

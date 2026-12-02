@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * An administrator closes an account of an earlier day left open by a turn
+ * An administrator (or whoever has the permission) closes an account of an earlier day left open by a turn
  * never called or a consultation never discharged:
  *   - facturar: the patient was attended; the turns end as attended and the
  *     account goes to billing
@@ -22,6 +22,9 @@ use Illuminate\Validation\ValidationException;
 class AdminCloseAccount
 {
     public const ACTIONS = ['facturar', 'anular'];
+
+    /** Administrators have it; «Usuarios y roles» gives it to anyone else */
+    public const PERMISSION = 'caja.cerrar-cuentas';
 
     /** Whether the administrator can close it by hand */
     public static function closable(Account $account): bool
