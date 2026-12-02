@@ -24,13 +24,18 @@ test('the access page is public and ?c= only fills in the code', function () {
     $this->get('/resultados/mis-resultados')->assertRedirect('/resultados');
 });
 
-test('the code and the birth date open the results', function () {
-    portalLogin('cmg abcd 2345', '21/05/1992')->assertRedirect('/resultados/mis-resultados');
+test('the code alone opens the results', function () {
+    portalLogin('cmg abcd 2345')->assertRedirect('/resultados/mis-resultados');
 
     expect(session('portal.code_id'))->toBe(ResultAccessCode::first()->id)
         ->and(ResultAccessCode::first()->last_used_at)->not->toBeNull()
         ->and(ResultAccessLog::where('event', 'login_ok')->count())->toBe(1);
     $this->get('/resultados/mis-resultados')->assertOk();
+});
+
+test('a birth date sent by an old page is ignored', function () {
+    $this->post('/resultados/acceso', ['code' => $this->code, 'birth_date' => '01/01/2000'])
+        ->assertRedirect('/resultados/mis-resultados');
 });
 
 test('the session id is regenerated on entering', function () {
@@ -42,41 +47,45 @@ test('the session id is regenerated on entering', function () {
     expect(session()->getId())->not->toBe($before);
 });
 
-test('a wrong birth date gives the same generic error and counts the attempt', function () {
-    portalLogin($this->code, '12/05/1992')
+test('a code that does not exist gives a generic error and counts the attempt', function () {
+    portalLogin('CMG-ZZZZ-ZZZZ')
         ->assertRedirect()
         ->assertSessionHas('inertia.flash_data.access_error', ['type' => 'datos', 'remaining' => 4]);
-
-    // A code that does not exist gives exactly the same answer
-    portalLogin('CMG-ZZZZ-ZZZZ')
+    portalLogin('CMG-ZZZZ-ZZZY')
         ->assertSessionHas('inertia.flash_data.access_error', ['type' => 'datos', 'remaining' => 3]);
 
     expect(session('portal.code_id'))->toBeNull()
         ->and(ResultAccessLog::where('event', 'login_fail')->count())->toBe(2);
 });
 
-test('five failures lock the access for 15 minutes, by IP and by code', function () {
-    foreach (range(1, 4) as $_) {
-        portalLogin($this->code, '01/01/2000');
+test('five wrong codes lock the access from that IP for 15 minutes', function () {
+    foreach (['ZZZZZZZA', 'ZZZZZZZB', 'ZZZZZZZC', 'ZZZZZZZD'] as $wrong) {
+        portalLogin($wrong);
     }
-    portalLogin($this->code, '01/01/2000')
-        ->assertSessionHas('inertia.flash_data.access_error.type', 'bloqueado');
+    portalLogin('ZZZZZZZE')->assertSessionHas('inertia.flash_data.access_error.type', 'bloqueado');
 
-    // Even with the right date
+    // Not even a right code enters from there
     portalLogin($this->code)->assertSessionHas('inertia.flash_data.access_error.type', 'bloqueado');
     expect(session('portal.code_id'))->toBeNull()
         ->and(ResultAccessLog::where('event', 'locked')->count())->toBeGreaterThan(0);
     $this->get('/resultados')->assertInertia(fn ($page) => $page->where('locked', true));
 
-    // The same code from another IP is locked too
+    // Another IP is not affected
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9']);
+    portalLogin($this->code)->assertRedirect('/resultados/mis-resultados');
+});
+
+test('the lock ends after 15 minutes', function () {
+    foreach (['A', 'B', 'C', 'D', 'E'] as $last) {
+        portalLogin("ZZZZZZZ{$last}");
+    }
     portalLogin($this->code)->assertSessionHas('inertia.flash_data.access_error.type', 'bloqueado');
 
     $this->travel(16)->minutes();
     portalLogin($this->code)->assertRedirect('/resultados/mis-resultados');
 });
 
-test('an expired or revoked code does not enter; with the right date it says so', function () {
+test('an expired or revoked code does not enter and says so', function () {
     ResultAccessCode::first()->update(['expires_at' => now()->subDay()]);
 
     portalLogin($this->code)
@@ -84,20 +93,17 @@ test('an expired or revoked code does not enter; with the right date it says so'
             'type' => 'vencido',
             'date' => now()->subDay()->format('d/m/Y'),
         ]);
-    // With a wrong date it is the generic error
-    portalLogin($this->code, '01/01/2000')
-        ->assertSessionHas('inertia.flash_data.access_error.type', 'datos');
 
     ResultAccessCode::first()->update(['expires_at' => now()->addDays(10), 'revoked_at' => now()]);
     portalLogin($this->code)->assertSessionHas('inertia.flash_data.access_error.type', 'vencido');
     expect(session('portal.code_id'))->toBeNull();
 });
 
-test('incomplete data is not an attempt', function () {
-    portalLogin('CMG-ABCD', '21/05')
+test('an incomplete code is not an attempt', function () {
+    portalLogin('CMG-ABCD')
         ->assertSessionHas('inertia.flash_data.access_error', ['type' => 'incompleto']);
 
-    portalLogin($this->code, '01/01/2000')
+    portalLogin('CMG-ZZZZ-ZZZZ')
         ->assertSessionHas('inertia.flash_data.access_error.remaining', 4);
 });
 

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { ClinicInfo } from '@/components/cemerog/ClinicHeader';
 import { cn } from '@/lib/utils';
-import { formatBirthDate, formatCode, isComplete } from '@/lib/result-code';
+import { formatCode, isComplete } from '@/lib/result-code';
 import portal from '@/routes/portal';
 import CodeHelpDialog from './components/CodeHelpDialog';
 
@@ -33,7 +33,7 @@ const STEPS = [
     {
         icon: Download,
         title: 'Míralos y descárgalos',
-        text: 'Entra con tu código y tu fecha de nacimiento. Puedes bajarlos en PDF.',
+        text: 'Entra con tu código. Puedes bajarlos en PDF.',
     },
 ];
 
@@ -45,14 +45,14 @@ function errorText(error: AccessError): {
     switch (error.type) {
         case 'incompleto':
             return {
-                title: 'Faltan datos.',
-                text: 'Escribe el código completo (8 caracteres) y la fecha como DD/MM/AAAA.',
+                title: 'Código incompleto.',
+                text: 'Escribe el código completo (8 caracteres).',
                 warn: true,
             };
         case 'datos':
             return {
-                title: 'No encontramos resultados con esos datos.',
-                text: `Revisa el código y la fecha de nacimiento. Te ${error.remaining === 1 ? 'queda' : 'quedan'} ${error.remaining} ${error.remaining === 1 ? 'intento' : 'intentos'}.`,
+                title: 'No encontramos resultados con ese código.',
+                text: `Revisa el código. Te ${error.remaining === 1 ? 'queda' : 'quedan'} ${error.remaining} ${error.remaining === 1 ? 'intento' : 'intentos'}.`,
                 warn: false,
             };
         case 'bloqueado':
@@ -70,7 +70,7 @@ function errorText(error: AccessError): {
     }
 }
 
-/** Results portal › access with the code of the invoice and the birth date */
+/** Results portal › access with the code of the invoice */
 export default function PortalAcceso({
     prefill = '',
     locked = false,
@@ -84,7 +84,6 @@ export default function PortalAcceso({
 }) {
     const flash = usePage().flash as { access_error?: AccessError } | undefined;
     const [code, setCode] = useState(() => formatCode(prefill));
-    const [birthDate, setBirthDate] = useState('');
     const [localError, setLocalError] = useState<AccessError | null>(null);
     const [sending, setSending] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
@@ -98,7 +97,7 @@ export default function PortalAcceso({
     const submit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (sending || blocked) return;
-        if (!isComplete(code, birthDate)) {
+        if (!isComplete(code)) {
             setLocalError({ type: 'incompleto' });
             return;
         }
@@ -107,7 +106,7 @@ export default function PortalAcceso({
         setSending(true);
         router.post(
             portal.access.url(),
-            { code, birth_date: birthDate },
+            { code },
             { preserveScroll: true, onFinish: () => setSending(false) },
         );
     };
@@ -133,8 +132,7 @@ export default function PortalAcceso({
                         Consulta tus resultados
                     </h1>
                     <p className="mt-1 mb-0 text-secondary-fg">
-                        Escribe el código que aparece en tu factura y tu fecha
-                        de nacimiento.
+                        Escribe el código que aparece en tu factura.
                     </p>
                 </div>
                 {expired && !error && (
@@ -178,28 +176,6 @@ export default function PortalAcceso({
                             Son 8 letras y números. No importa si usas
                             mayúsculas o minúsculas.
                         </span>
-                    </label>
-                    <label className="flex flex-col gap-1.5">
-                        <span className="font-semibold text-text-heading">
-                            Fecha de nacimiento del paciente
-                        </span>
-                        <input
-                            name="birth_date"
-                            value={birthDate}
-                            onChange={(e) => {
-                                setBirthDate(formatBirthDate(e.target.value));
-                                setLocalError(null);
-                                setTyped(true);
-                            }}
-                            inputMode="numeric"
-                            autoComplete="bday"
-                            placeholder="DD/MM/AAAA"
-                            className={cn(
-                                input,
-                                border,
-                                'text-[18px] tabular-nums',
-                            )}
-                        />
                     </label>
                     {shown && (
                         <div

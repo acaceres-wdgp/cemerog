@@ -74,8 +74,8 @@ export default function CodeHelpDialog({
                 </div>
                 <p className="m-0 text-[13.5px] text-secondary-fg">
                     Si escaneas el código QR con tu celular, el código se llena
-                    solo y solo tienes que poner tu fecha de nacimiento. ¿Lo
-                    perdiste? Pide uno nuevo en recepción presentando tu cédula.
+                    solo. ¿Lo perdiste? Pide uno nuevo en recepción presentando
+                    tu cédula.
                 </p>
             </DialogContent>
         </Dialog>
