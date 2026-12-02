@@ -38,6 +38,8 @@ export type TurnItem = {
     turn_order: number;
     status: string;
     arrived_at: string;
+    /** Reason of the visit given on arrival; starts the note's «Motivo» */
+    notes?: string | null;
     patient: PatientInfo;
     doctor: DoctorInfo;
 };

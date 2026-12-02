@@ -13,6 +13,7 @@ use App\Http\Controllers\Modules\CirugiaController;
 use App\Http\Controllers\Modules\CitasController;
 use App\Http\Controllers\Modules\ConsultaController;
 use App\Http\Controllers\Modules\ConsultaTransferController;
+use App\Http\Controllers\Modules\ConsultaWalkInController;
 use App\Http\Controllers\Modules\CuadreController;
 use App\Http\Controllers\Modules\CxcController;
 use App\Http\Controllers\Modules\DoctoresController;
@@ -152,6 +153,9 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/consulta')->middleware('attend-patients')->group(function () {
         Route::get('/', [ConsultaController::class, 'index'])->name('consulta');
         Route::post('/', [ConsultaController::class, 'store'])->name('consulta.store');
+        // «Atender paciente»: a new or existing patient, straight into consultation
+        Route::post('/atender', [ConsultaWalkInController::class, 'store'])->name('consulta.atender');
+        Route::get('/pacientes/buscar', [PacientesController::class, 'search'])->name('consulta.pacientes.buscar');
         Route::post('/turnos/{turn}/alta', [ConsultaController::class, 'discharge'])->name('consulta.discharge');
         Route::post('/turnos/{turn}/estudios', [StudyOrderController::class, 'storeFromTurn'])->name('consulta.estudios.store');
         Route::post('/turnos/{turn}/emergencia', [ConsultaTransferController::class, 'toEmergency'])->name('consulta.emergencia');
