@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Modules;
 use App\Actions\Lab\SaveLabResults;
 use App\Actions\Lab\TakeLabSample;
 use App\Actions\Patients\SearchPatients;
+use App\Actions\Studies\BillStudyOrders;
 use App\Http\Controllers\Controller;
 use App\Models\LabOrder;
 use App\Models\LabTest;
@@ -34,7 +35,7 @@ class LabController extends Controller
         // Today: everything ordered today and anything still in progress
         $today = LabOrder::with(['patient', 'doctor', 'items.results'])
             ->where(fn (Builder $q) => $q->whereDate('ordered_at', today())
-                ->orWhereIn('status', ['ordenada', 'muestra', 'ingresado', 'validada']))
+                ->orWhereIn('status', ['ordenada', 'facturada', 'muestra', 'ingresado', 'validada']))
             ->orderBy('ordered_at')
             ->get();
 
@@ -57,6 +58,18 @@ class LabController extends Controller
         return Inertia::render('lab/show', [
             'order' => $lab->detail($order, $this->canValidate($request->user())),
         ]);
+    }
+
+    /** «Facturar» an order «Indicada» from Consulta: its own invoice, with the results code */
+    public function bill(Request $request, LabOrder $order, BillStudyOrders $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $invoice = $action->handle($order->patient, [$order], [], $user);
+
+        Toast::success("Orden {$order->number} facturada: factura {$invoice->number}. Ya se puede tomar la muestra.");
+
+        return back();
     }
 
     public function sample(Request $request, LabOrder $order, TakeLabSample $action): RedirectResponse

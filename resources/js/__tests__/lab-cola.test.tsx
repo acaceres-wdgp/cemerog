@@ -90,7 +90,7 @@ describe('Cola de laboratorio', () => {
 
         expect(
             screen.getByText(
-                /3 órdenes · 1 por tomar muestra · 1 por resultado o validación · 1 por entregar/,
+                /3 órdenes · 0 por facturar · 1 por tomar muestra · 1 por resultado o validación · 1 por completar/,
             ),
         ).toBeTruthy();
         const rows = screen.getAllByRole('row').slice(1);
@@ -106,7 +106,7 @@ describe('Cola de laboratorio', () => {
             expect.anything(),
         );
         fireEvent.click(
-            within(rows[2]).getByRole('button', { name: 'Entregar' }),
+            within(rows[2]).getByRole('button', { name: 'Completar' }),
         );
         expect(mockPost).toHaveBeenCalledWith(
             '/laboratorio/ordenes/3/entregar',

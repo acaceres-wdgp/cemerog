@@ -21,6 +21,7 @@ export type StudySelection = { lab: number[]; imaging: number[] };
 
 export type LabOrderStatus =
     | 'ordenada'
+    | 'facturada'
     | 'muestra'
     | 'ingresado'
     | 'validada'
@@ -59,9 +60,15 @@ export const LAB_STATUS: Record<
     LabOrderStatus,
     { label: string; pill: string; next: string }
 > = {
+    // Indicada by the doctor; from Consulta it is billed before the sample
     ordenada: {
-        label: 'Ordenada',
+        label: 'Indicada',
         pill: pill('state-espera'),
+        next: 'Tomar muestra',
+    },
+    facturada: {
+        label: 'Facturada',
+        pill: pill('state-cita-confirmada'),
         next: 'Tomar muestra',
     },
     muestra: {
@@ -77,10 +84,10 @@ export const LAB_STATUS: Record<
     validada: {
         label: 'Validada',
         pill: 'bg-accent-bg text-accent-fg',
-        next: 'Entregar',
+        next: 'Completar',
     },
     entregada: {
-        label: 'Entregada',
+        label: 'Completada',
         pill: pill('state-cancelada'),
         next: 'Ver resultado',
     },

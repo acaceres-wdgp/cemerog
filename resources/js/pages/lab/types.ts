@@ -13,6 +13,10 @@ export type LabRow = LabOrderSummary & {
     };
     has_out_of_range: boolean;
     validated_at: string | null;
+    /** «Indicada» from Consulta: the lab bills it before the sample */
+    needs_billing?: boolean;
+    /** The invoice of an order billed before the sample */
+    invoice?: { id: number; number: string } | null;
 };
 
 export type LabResultRow = {

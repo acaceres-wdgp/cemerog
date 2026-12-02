@@ -13,7 +13,9 @@ import CancelLabOrderDialog from '@/components/lab/CancelLabOrderDialog';
 import LabStatusPill from '@/components/lab/LabStatusPill';
 import { ageLabel } from '@/lib/patient';
 import { lab } from '@/routes';
+import caja from '@/routes/caja';
 import * as orders from '@/routes/lab/orders';
+import BillOrderButton from './components/BillOrderButton';
 import ResultsCategory from './components/ResultsCategory';
 import type { LabDetail } from './types';
 
@@ -72,7 +74,7 @@ export default function LabShow({ order }: { order: LabDetail }) {
                     {[
                         ['Médico', order.doctor ?? '—'],
                         ['Origen', order.origin],
-                        ['Ordenada', order.ordered_at],
+                        ['Indicada', order.ordered_at],
                         ['Muestra', order.sample_at ?? 'Pendiente'],
                     ].map(([k, v]) => (
                         <div key={k}>
@@ -91,9 +93,9 @@ export default function LabShow({ order }: { order: LabDetail }) {
                 <div className="state-espera flex flex-wrap items-center gap-3 rounded-xl border border-[var(--state-accent)] bg-[var(--state-bg)] px-4 py-3 text-[var(--state-text)]">
                     <TestTube className="h-[18px] w-[18px]" />
                     <span className="min-w-[200px] flex-1">
-                        La muestra aún no se ha tomado. Regístrala para poder
-                        ingresar resultados; los análisis se cargan a la cuenta
-                        del paciente.
+                        {order.needs_billing
+                            ? 'Orden indicada desde Consulta. Factúrala para tomar la muestra: se emite una factura solo con estos análisis, con el código de resultados.'
+                            : 'La muestra aún no se ha tomado. Regístrala para poder ingresar resultados; los análisis se cargan a la cuenta de la estancia.'}
                     </span>
                     <button
                         type="button"
@@ -102,6 +104,37 @@ export default function LabShow({ order }: { order: LabDetail }) {
                     >
                         Cancelar orden
                     </button>
+                    {order.needs_billing ? (
+                        <BillOrderButton order={order} className={primary} />
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => post(orders.sample.url(order.id))}
+                            className={primary}
+                        >
+                            Registrar toma de muestra
+                        </button>
+                    )}
+                </div>
+            )}
+            {order.status === 'facturada' && (
+                <div className="state-espera flex flex-wrap items-center gap-3 rounded-xl border border-[var(--state-accent)] bg-[var(--state-bg)] px-4 py-3 text-[var(--state-text)]">
+                    <TestTube className="h-[18px] w-[18px]" />
+                    <span className="min-w-[200px] flex-1">
+                        Facturada
+                        {order.invoice ? ` (${order.invoice.number})` : ''}. La
+                        muestra aún no se ha tomado.
+                    </span>
+                    {order.invoice && (
+                        <a
+                            href={caja.invoices.print.url(order.invoice.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={secondary}
+                        >
+                            Imprimir factura
+                        </a>
+                    )}
                     <button
                         type="button"
                         onClick={() => post(orders.sample.url(order.id))}
@@ -115,7 +148,7 @@ export default function LabShow({ order }: { order: LabDetail }) {
                 <div className="flex items-center gap-2 rounded-xl bg-accent-bg px-4 py-3 text-accent-fg">
                     <CheckCircle2 className="h-[18px] w-[18px] text-primary" />
                     Validado por {order.validated_by} · {order.validated_at}
-                    {order.status === 'entregada' && ' · Entregado al paciente'}
+                    {order.status === 'entregada' && ' · Completada'}
                 </div>
             )}
             {(errors.results || errors.order) && (

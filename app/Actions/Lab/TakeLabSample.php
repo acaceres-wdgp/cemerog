@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The sample is taken: the analyses are done in the clinic, so each one is
- * charged now (ADR-018) and its results are prepared from the parameters
- * of the catalog (a copy, so later catalog changes don't alter them).
+ * The sample is taken and the results are prepared from the parameters of
+ * the catalog (a copy, so later catalog changes don't alter them). Orders
+ * from Emergencia and Internamiento are charged to the stay now (ADR-018);
+ * those from Consulta or without consulta were billed before (ADR-030).
  */
 class TakeLabSample
 {
@@ -29,27 +30,33 @@ class TakeLabSample
     {
         return DB::transaction(function () use ($order, $user): LabOrder {
             $order = LabOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($order->status !== 'ordenada') {
+            if ($order->needsBilling()) {
+                throw ValidationException::withMessages(['order' => 'Factura la orden antes de tomar la muestra.']);
+            }
+            if (! $order->readyForSample()) {
                 throw ValidationException::withMessages(['order' => 'La muestra de esta orden ya se registró.']);
             }
 
-            $account = $this->accountFor($order);
+            // Billed before (Consulta, without consulta): already charged on its invoice
+            $account = $order->billedFirst() ? null : $this->accountFor($order);
 
             foreach ($order->items()->with('test.parameters')->get() as $item) {
                 /** @var LabOrderItem $item */
-                $charge = AccountCharge::create([
-                    'account_id' => $account->id,
-                    'doctor_id' => $order->doctor_id,
-                    'created_by' => $user->id,
-                    'type' => 'laboratorio',
-                    'description' => $item->name,
-                    'quantity' => 1,
-                    'unit_price' => $item->price,
-                    'total' => $item->price,
-                    'source_type' => LabOrderItem::class,
-                    'source_id' => $item->id,
-                ]);
-                $item->update(['account_charge_id' => $charge->id]);
+                if ($account !== null) {
+                    $charge = AccountCharge::create([
+                        'account_id' => $account->id,
+                        'doctor_id' => $order->doctor_id,
+                        'created_by' => $user->id,
+                        'type' => 'laboratorio',
+                        'description' => $item->name,
+                        'quantity' => 1,
+                        'unit_price' => $item->price,
+                        'total' => $item->price,
+                        'source_type' => LabOrderItem::class,
+                        'source_id' => $item->id,
+                    ]);
+                    $item->update(['account_charge_id' => $charge->id]);
+                }
 
                 foreach ($item->test->parameters as $parameter) {
                     /** @var LabTestParameter $parameter */
@@ -65,7 +72,9 @@ class TakeLabSample
             $order->update(['status' => 'muestra', 'sample_at' => now(), 'sample_by' => $user->id]);
 
             // A patient with nothing else open that day goes straight to billing
-            $this->closeDailyAccount->handle($order->patient, $account->service_date);
+            if ($account !== null) {
+                $this->closeDailyAccount->handle($order->patient, $account->service_date);
+            }
 
             return $order;
         });

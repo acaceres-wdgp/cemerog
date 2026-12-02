@@ -212,6 +212,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/laboratorio')->middleware('permission:module.lab.access')->group(function () {
         Route::get('/', [LabController::class, 'index'])->name('lab');
         Route::get('/ordenes/{order}', [LabController::class, 'show'])->name('lab.orders.show');
+        Route::post('/ordenes/{order}/facturar', [LabController::class, 'bill'])->name('lab.orders.bill');
         Route::post('/ordenes/{order}/muestra', [LabController::class, 'sample'])->name('lab.orders.sample');
         Route::post('/ordenes/{order}/resultados', [LabController::class, 'saveResults'])->name('lab.orders.results');
         Route::post('/ordenes/{order}/validar', [LabController::class, 'validateResults'])->name('lab.orders.validate');
@@ -248,11 +249,13 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
         Route::post('/cuentas/{account}/cerrar', [CloseAccountController::class, 'store'])->name('caja.accounts.close');
         Route::post('/cuentas/{account}/cierre-administrativo', [AdminCloseAccountController::class, 'store'])->name('caja.accounts.admin-close');
         Route::post('/facturas/{invoice}/anular', [InvoiceController::class, 'void'])->name('caja.invoices.void');
-        Route::get('/facturas/{invoice}/imprimir', [InvoiceController::class, 'print'])->name('caja.invoices.print');
         Route::post('/facturas/{invoice}/pagos', [PaymentController::class, 'store'])->name('caja.payments.store');
         Route::post('/recibos/{receipt}/anular', [PaymentController::class, 'void'])->name('caja.receipts.void');
         Route::get('/recibos/{receipt}/imprimir', [PaymentController::class, 'print'])->name('caja.receipts.print');
     });
+
+    // Printed in caja, and in the lab and imaging for the invoices of their studies
+    Route::get('/facturacion/facturas/{invoice}/imprimir', [InvoiceController::class, 'print'])->name('caja.invoices.print');
 
     // A new results portal code (lost code), from caja or recepción
     Route::post('/facturacion/facturas/{invoice}/codigo-resultados', [ResultCodeController::class, 'regenerate'])

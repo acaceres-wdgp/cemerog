@@ -14,6 +14,7 @@ const th =
 const td = 'border-b border-divider p-3 align-middle';
 const FLOW: LabOrderStatus[] = [
     'ordenada',
+    'facturada',
     'muestra',
     'ingresado',
     'validada',
@@ -39,14 +40,23 @@ export default function LabQueue({
                 a.ordered_iso.localeCompare(b.ordered_iso),
         );
     const active = rows.filter((o) => o.status !== 'cancelada').length;
+    // Consulta bills before the sample; Emergencia goes straight to it
+    const toBill = rows.filter(
+        (o) => o.status === 'ordenada' && o.needs_billing,
+    ).length;
+    const toSample = rows.filter(
+        (o) =>
+            o.status === 'facturada' ||
+            (o.status === 'ordenada' && !o.needs_billing),
+    ).length;
 
     return (
         <div className="flex flex-col gap-3">
             <p className="m-0 text-text-secondary">
-                {active} {active === 1 ? 'orden' : 'órdenes'} ·{' '}
-                {counts.ordenada ?? 0} por tomar muestra ·{' '}
+                {active} {active === 1 ? 'orden' : 'órdenes'} · {toBill} por
+                facturar · {toSample} por tomar muestra ·{' '}
                 {(counts.muestra ?? 0) + (counts.ingresado ?? 0)} por resultado
-                o validación · {counts.validada ?? 0} por entregar
+                o validación · {counts.validada ?? 0} por completar
             </p>
             <SegmentedControl<'todas' | LabOrderStatus>
                 segments={[
