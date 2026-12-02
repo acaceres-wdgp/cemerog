@@ -32,6 +32,7 @@ class ConsultaTransferController extends Controller
                 (string) $request->validated('reason'),
                 $user,
                 $turn->id,
+                $request->validated('doctor_instructions'),
             );
             $turn->update(['status' => 'atendido']);
 

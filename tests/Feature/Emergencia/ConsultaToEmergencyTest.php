@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\Specialty;
 use App\Models\Turn;
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
@@ -84,6 +85,62 @@ test('the doctor sends the patient from consulta to emergency keeping the accoun
         ->and(AccountCharge::where('account_id', $account->id)->pluck('type')->sort()->values()->all())
         ->toBe(['consulta', 'emergencia'])
         ->and(AccountCharge::where('type', 'emergencia')->value('total'))->toBe(Setting::emergencyFee());
+});
+
+test('the doctor\'s instructions go with the patient to emergency', function () {
+    $turn = turnInConsulta($this->doctor, $this->patient);
+    $instructions = "Canalizar vía periférica.\nSolución salina 0.9 % 1000 ml.\nEKG y troponina.";
+
+    $this->actingAs($this->medico)
+        ->post("/consulta/turnos/{$turn->id}/emergencia", [
+            'cubicle_id' => $this->cub2->id,
+            'reason' => 'Dolor torácico',
+            'doctor_instructions' => $instructions,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $emergency = Emergency::firstOrFail();
+    expect($emergency->doctor_instructions)->toBe($instructions);
+
+    $this->actingAs($this->medico)
+        ->get("/emergencia/{$emergency->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('emergency.doctor_instructions', $instructions)
+            ->where('emergency.instructions_from', $this->doctor->name)
+            ->where('emergency.from_consulta', true)
+        );
+});
+
+test('the instructions are optional and have a limit', function () {
+    $turn = turnInConsulta($this->doctor, $this->patient);
+
+    $this->actingAs($this->medico)
+        ->post("/consulta/turnos/{$turn->id}/emergencia", [
+            'cubicle_id' => $this->cub2->id,
+            'reason' => 'Dolor torácico',
+            'doctor_instructions' => str_repeat('a', 2001),
+        ])
+        ->assertSessionHasErrors(['doctor_instructions']);
+
+    $this->actingAs($this->medico)
+        ->post("/consulta/turnos/{$turn->id}/emergencia", ['cubicle_id' => $this->cub2->id, 'reason' => 'Dolor torácico'])
+        ->assertSessionHasNoErrors();
+
+    $emergency = Emergency::firstOrFail();
+    expect($emergency->doctor_instructions)->toBeNull();
+    $this->actingAs($this->medico)
+        ->get("/emergencia/{$emergency->id}")
+        ->assertInertia(fn ($page) => $page->where('emergency.doctor_instructions', null));
+});
+
+test('the doctor instructions migration can be rolled back', function () {
+    $path = 'database/migrations/2026_12_02_100000_add_doctor_instructions_to_emergencies.php';
+
+    Artisan::call('migrate:rollback', ['--path' => $path]);
+    expect(Schema::hasColumn('emergencies', 'doctor_instructions'))->toBeFalse();
+
+    Artisan::call('migrate', ['--path' => $path]);
+    expect(Schema::hasColumn('emergencies', 'doctor_instructions'))->toBeTrue();
 });
 
 test('only the doctor of an open turn can send it to emergency', function () {

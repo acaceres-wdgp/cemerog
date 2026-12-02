@@ -80,6 +80,10 @@ export type EmergencyDetail = EmergencyRow & {
         expediente_number: string;
     };
     account: { id: number; total: number; charges_count: number };
+    /** What the doctor ordered when sending the patient from Consulta */
+    doctor_instructions: string | null;
+    instructions_from: string;
+    from_consulta: boolean;
 };
 
 /** «7 min», «1 h 05 min» since a moment */

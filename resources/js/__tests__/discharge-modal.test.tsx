@@ -100,11 +100,54 @@ describe('ConsultaIndex – disabled action buttons', () => {
         fireEvent.change(within(dialog).getByLabelText(/Motivo del traslado/), {
             target: { value: 'Dolor torácico.' },
         });
+        fireEvent.change(
+            within(dialog).getByLabelText(/Instrucciones del doctor/),
+            { target: { value: 'Canalizar vía.\nEKG y troponina.' } },
+        );
         fireEvent.click(submit);
+        expect(mockRouterPost).toHaveBeenCalledWith(
+            '/consulta/turnos/1/emergencia',
+            {
+                cubicle_id: 3,
+                reason: 'Dolor torácico.',
+                doctor_instructions: 'Canalizar vía.\nEKG y troponina.',
+            },
+            expect.anything(),
+        );
+        mockUsePage.mockReturnValue({ props: { errors: {} } });
+    });
+
+    it("the doctor's instructions are optional when passing to emergency", () => {
+        mockUsePage.mockReturnValue({
+            props: {
+                errors: {},
+                emergency_cubicles: [{ id: 3, name: 'Cub. 3' }],
+            },
+        } as never);
+        render(<ConsultaIndex {...BASE_PROPS} />);
+        fireEvent.click(
+            screen.getByRole('button', { name: /Pasar a emergencia/i }),
+        );
+        const dialog = screen.getByRole('dialog');
+        fireEvent.change(within(dialog).getByLabelText(/Cubículo/), {
+            target: { value: '3' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Motivo del traslado/), {
+            target: { value: 'Dolor torácico.' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: /Trasladar a emergencia/,
+            }),
+        );
 
         expect(mockRouterPost).toHaveBeenCalledWith(
             '/consulta/turnos/1/emergencia',
-            { cubicle_id: 3, reason: 'Dolor torácico.' },
+            {
+                cubicle_id: 3,
+                reason: 'Dolor torácico.',
+                doctor_instructions: null,
+            },
             expect.anything(),
         );
         mockUsePage.mockReturnValue({ props: { errors: {} } });
