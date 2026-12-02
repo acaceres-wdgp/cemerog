@@ -2,7 +2,13 @@
  * Emergencia › detail: vital signs, medications and supplies.
  */
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockPost, mockPatch } = vi.hoisted(() => ({
@@ -47,6 +53,9 @@ const emergency: EmergencyDetail = {
         expediente_number: 'P-00009',
     },
     account: { id: 1, total: 150000, charges_count: 1 },
+    doctor_instructions: null,
+    instructions_from: 'Dr. Franklin Rodríguez',
+    from_consulta: false,
 };
 
 const catalog = [
@@ -86,6 +95,52 @@ const renderShow = (overrides = {}) =>
 
 describe('Detalle de Emergencia', () => {
     beforeEach(() => mockPost.mockClear());
+
+    it("shows the doctor's instructions from Consulta between the patient and the exit", () => {
+        renderShow({
+            emergency: {
+                ...emergency,
+                from_consulta: true,
+                doctor_instructions:
+                    'Canalizar vía periférica.\nEKG y troponina.',
+            },
+        });
+
+        const card = screen.getByRole('region', {
+            name: 'Instrucciones del doctor',
+        });
+        expect(card.textContent).toContain('Canalizar vía periférica.');
+        expect(card.textContent).toContain('EKG y troponina.');
+        expect(card.textContent).toContain(
+            'Dr. Franklin Rodríguez · 31/10/2026 09:05',
+        );
+        // Between «Datos del paciente» and «Salida del paciente»
+        const titles = screen
+            .getAllByRole('heading', { level: 2 })
+            .map((h) => h.textContent);
+        const at = (t: string) => titles.findIndex((x) => x?.includes(t));
+        expect(at('Datos del paciente')).toBeLessThan(
+            at('Instrucciones del doctor'),
+        );
+        expect(at('Instrucciones del doctor')).toBeLessThan(
+            at('Salida del paciente'),
+        );
+    });
+
+    it('says when there are no instructions', () => {
+        renderShow();
+        expect(
+            within(
+                screen.getByRole('region', {
+                    name: 'Instrucciones del doctor',
+                }),
+            ).getByText(/llegó directo a emergencia/),
+        ).toBeTruthy();
+
+        cleanup();
+        renderShow({ emergency: { ...emergency, from_consulta: true } });
+        expect(screen.getByText(/no dejó instrucciones/)).toBeTruthy();
+    });
 
     it('records a vital-sign reading', () => {
         renderShow();

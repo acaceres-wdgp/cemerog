@@ -50,6 +50,10 @@ class EmergencyPresenter
         return [
             ...$this->row($e),
             'arrived_on' => ClinicTime::dateTime($e->arrived_at),
+            // «Instrucciones del doctor» given when sent from Consulta
+            'doctor_instructions' => $e->doctor_instructions,
+            'instructions_from' => $e->doctor->name,
+            'from_consulta' => $e->turn_id !== null,
             'patient' => [
                 ...$this->row($e)['patient'],
                 'document_type' => $p->document_type,

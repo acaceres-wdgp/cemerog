@@ -28,9 +28,9 @@ class AdmitToEmergency
      * @param  array<string, mixed>|null  $newPatient  minimal data when the patient is not registered
      * @param  int|null  $turnId  the consulta the patient comes from («Pasar a emergencia»)
      */
-    public function handle(?Patient $patient, ?array $newPatient, int $cubicleId, int $doctorId, string $reason, User $user, ?int $turnId = null): Emergency
+    public function handle(?Patient $patient, ?array $newPatient, int $cubicleId, int $doctorId, string $reason, User $user, ?int $turnId = null, ?string $doctorInstructions = null): Emergency
     {
-        return DB::transaction(function () use ($patient, $newPatient, $cubicleId, $doctorId, $reason, $user, $turnId): Emergency {
+        return DB::transaction(function () use ($patient, $newPatient, $cubicleId, $doctorId, $reason, $user, $turnId, $doctorInstructions): Emergency {
             $cubicle = EmergencyCubicle::whereKey($cubicleId)->lockForUpdate()->first();
             if ($cubicle === null || ! $cubicle->is_active || Emergency::where('occupied_cubicle_id', $cubicleId)->exists()) {
                 throw ValidationException::withMessages(['cubicle_id' => 'Ese cubículo no está libre. Elige otro.']);
@@ -51,6 +51,8 @@ class AdmitToEmergency
                 'cubicle_id' => $cubicle->id,
                 'occupied_cubicle_id' => $cubicle->id,
                 'reason' => trim($reason),
+                // What the doctor orders when sending the patient from Consulta
+                'doctor_instructions' => $doctorInstructions !== null && trim($doctorInstructions) !== '' ? trim($doctorInstructions) : null,
                 'status' => 'activa',
                 'arrived_at' => now(),
                 'created_by' => $user->id,

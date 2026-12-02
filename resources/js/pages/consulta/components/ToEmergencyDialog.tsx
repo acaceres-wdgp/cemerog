@@ -25,12 +25,14 @@ export default function ToEmergencyDialog({
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const [cubicleId, setCubicleId] = useState('');
     const [reason, setReason] = useState('');
+    const [instructions, setInstructions] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     const close = (value: boolean) => {
         if (!value) {
             setCubicleId('');
             setReason('');
+            setInstructions('');
         }
         onOpenChange(value);
     };
@@ -40,7 +42,11 @@ export default function ToEmergencyDialog({
         setIsLoading(true);
         router.post(
             url,
-            { cubicle_id: Number(cubicleId), reason: reason.trim() },
+            {
+                cubicle_id: Number(cubicleId),
+                reason: reason.trim(),
+                doctor_instructions: instructions.trim() || null,
+            },
             { onFinish: () => setIsLoading(false) },
         );
     };
@@ -89,6 +95,17 @@ export default function ToEmergencyDialog({
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     error={errors.reason ?? errors.patient_id}
+                />
+                <FormField
+                    as="textarea"
+                    name="doctor_instructions"
+                    label="Instrucciones del doctor"
+                    rows={4}
+                    placeholder="Ej.: canalizar vía periférica, solución salina 0.9 % 1000 ml, EKG y troponina"
+                    help="Las verá el equipo de Emergencia en la ficha del paciente."
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                    error={errors.doctor_instructions}
                 />
                 <p className="m-0 rounded-[10px] bg-list-row-bg px-3 py-2 text-[13px] text-text-secondary">
                     La consulta se cierra como atendida y usted queda como

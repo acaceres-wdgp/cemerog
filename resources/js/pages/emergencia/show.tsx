@@ -17,6 +17,7 @@ import LabOrdersCard from './components/detail/LabOrdersCard';
 import * as estudios from '@/routes/emergencia/estudios';
 import MoveCubicleDialog from './components/detail/MoveCubicleDialog';
 import PatientCard from './components/detail/PatientCard';
+import DoctorInstructionsCard from './components/detail/DoctorInstructionsCard';
 import VitalsCard from './components/detail/VitalsCard';
 import useNow from './components/useNow';
 import type {
@@ -126,6 +127,7 @@ export default function EmergenciaShow({
                 </div>
                 <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
                     <PatientCard emergency={emergency} />
+                    <DoctorInstructionsCard emergency={emergency} />
                     {active && (
                         <ExitCard
                             emergency={emergency}

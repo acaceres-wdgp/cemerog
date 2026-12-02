@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $cubicle_id
  * @property int|null $occupied_cubicle_id
  * @property string $reason
+ * @property string|null $doctor_instructions What the doctor ordered when sending the patient from Consulta
  * @property string $status activa | alta
  * @property Carbon $arrived_at
  * @property Carbon|null $discharged_at
@@ -34,7 +35,7 @@ class Emergency extends Model
 {
     protected $fillable = [
         'number', 'patient_id', 'turn_id', 'doctor_id', 'account_id', 'cubicle_id', 'occupied_cubicle_id',
-        'reason', 'status', 'arrived_at', 'discharged_at', 'created_by',
+        'reason', 'doctor_instructions', 'status', 'arrived_at', 'discharged_at', 'created_by',
     ];
 
     protected function casts(): array

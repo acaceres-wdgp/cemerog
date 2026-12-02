@@ -27,6 +27,7 @@ class TransferToEmergencyRequest extends FormRequest
         return [
             'cubicle_id' => ['required', 'integer', 'exists:emergency_cubicles,id'],
             'reason' => ['required', 'string', 'max:500'],
+            'doctor_instructions' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -36,6 +37,7 @@ class TransferToEmergencyRequest extends FormRequest
         return [
             'cubicle_id.required' => 'Elige un cubículo libre.',
             'reason.required' => 'Indica el motivo del traslado.',
+            'doctor_instructions.max' => 'Las instrucciones no pueden pasar de 2000 caracteres.',
         ];
     }
 }
