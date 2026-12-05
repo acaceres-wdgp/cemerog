@@ -1079,3 +1079,65 @@ describe('ConsultaIndex – the prescription is not lost', () => {
         expect(confirm).not.toHaveBeenCalled();
     });
 });
+
+// ─── The turn on screen is the one the server just sent ───────────────────────
+
+describe('ConsultaIndex – the active turn follows the server', () => {
+    beforeEach(() => {
+        mockRouterGet.mockClear();
+    });
+
+    it('«Imprimir indicación» appears right after ordering studies, without reloading', () => {
+        const props = {
+            ...BASE_PROPS,
+            historial_patient: makePatientData(10),
+            charges: [],
+            charges_total: 0,
+            lab_orders: [],
+            imaging_orders: [],
+        };
+        const { rerender } = render(<ConsultaIndex {...props} />);
+        expect(
+            screen.queryByRole('link', { name: /Imprimir indicación/ }),
+        ).toBeNull();
+
+        // The server answers «Ordenar estudios» with the turn that has studies
+        rerender(
+            <ConsultaIndex
+                {...props}
+                turns_en_consulta={[makeTurn({ has_studies: true })]}
+            />,
+        );
+        expect(
+            screen.getByRole('link', { name: /Imprimir indicación/ }),
+        ).toBeTruthy();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Órdenes y cargos' }),
+        );
+        expect(
+            screen.getAllByRole('link', { name: /Imprimir indicación/ }),
+        ).toHaveLength(2);
+    });
+
+    it('the header shows the data of the turn the server just sent', () => {
+        const { rerender } = render(<ConsultaIndex {...BASE_PROPS} />);
+        rerender(
+            <ConsultaIndex
+                {...BASE_PROPS}
+                turns_en_consulta={[
+                    makeTurn({
+                        patient: {
+                            id: 10,
+                            full_name: 'María García',
+                            age: 35,
+                            sex: 'F',
+                            allergies: 'Penicilina',
+                        },
+                    }),
+                ]}
+            />,
+        );
+        expect(screen.getAllByText('Penicilina').length).toBeGreaterThan(0);
+    });
+});
