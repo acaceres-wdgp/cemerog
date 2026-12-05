@@ -73,15 +73,24 @@ export default function ConsultaIndex({
     unclosed_turns = [],
 }: Props) {
     // The doctor attends one patient at a time: only a patient in consultation
-    // is opened, the one of the URL when there are several
-    const [activeTurn, setActiveTurn] = useState<TurnItem | null>(
+    // is opened, the one of the URL when there are several. Only its id is
+    // kept: the turn itself is always the one the server sent last (a study
+    // ordered, allergies edited), never a copy from when it was opened.
+    const [activeTurnId, setActiveTurnId] = useState<number | null>(
         () =>
-            turns_en_consulta.find(
-                (t) => t.patient.id === historial_patient?.id,
-            ) ??
-            turns_en_consulta[0] ??
-            null,
+            (
+                turns_en_consulta.find(
+                    (t) => t.patient.id === historial_patient?.id,
+                ) ?? turns_en_consulta[0]
+            )?.id ?? null,
     );
+    // When its attention ends (discharge, emergency, admission) the turn leaves
+    // the list and the next one in consultation is shown, or none
+    const activeTurn: TurnItem | null =
+        turns_en_consulta.find((t) => t.id === activeTurnId) ??
+        turns_en_consulta[0] ??
+        null;
+    const setActiveTurn = (t: TurnItem) => setActiveTurnId(t.id);
     const [showQueue, setShowQueue] = useState(false);
     // «Atender paciente»: a new or existing patient, without the queue
     const [attending, setAttending] = useState(false);
@@ -89,20 +98,6 @@ export default function ConsultaIndex({
     const [activeTab, setActiveTab] = useState<'nota' | 'receta' | 'cuenta'>(
         'nota',
     );
-
-    // Clear activeTurn when its attention ends (discharge, emergency, admission)
-    // and take the patient called with «Llamar siguiente» when none is active.
-    // This is the only place that advances: an onSuccess callback would still
-    // hold the pre-discharge lists and pick the discharged turn again.
-    useEffect(() => {
-        if (
-            activeTurn === null ||
-            !turns_en_consulta.some((t) => t.id === activeTurn.id)
-        ) {
-            const next = turns_en_consulta[0] ?? null;
-            if (next?.id !== activeTurn?.id) setActiveTurn(next);
-        }
-    }, [turns_en_consulta]);
 
     const nextWaiting = turns_en_espera[0] ?? null;
 
@@ -136,13 +131,7 @@ export default function ConsultaIndex({
     // The data on screen must be the active patient's: whatever way the patient
     // changed, load all of it. Each patient is requested once, so a patient the
     // server cannot find is not requested again and again.
-    // A turn whose attention just ended is about to be cleared: nothing to load
-    const activeInConsultation = turns_en_consulta.some(
-        (t) => t.id === activeTurn?.id,
-    );
-    const activePatientId = activeInConsultation
-        ? (activeTurn?.patient.id ?? null)
-        : null;
+    const activePatientId = activeTurn?.patient.id ?? null;
     const patientLoaded =
         activePatientId !== null && historial_patient?.id === activePatientId;
     const requestedPatient = useRef<number | null>(null);
