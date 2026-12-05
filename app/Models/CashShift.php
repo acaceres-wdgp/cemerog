@@ -91,26 +91,27 @@ class CashShift extends Model
     }
 
     /**
-     * The cash day runs from 7:00 to 7:00, so a night shift keeps collecting
-     * past midnight. A shift still open after that is from a day already gone:
-     * it is counted and closed, and nothing more is collected in it.
+     * A shift is used on the day it was opened, and a night shift keeps
+     * collecting past midnight: it is left open from a previous day only at
+     * 6:00 of the next day. From then it is counted and closed, and nothing
+     * more is collected in it. A shift opened today, even before 6:00 (after
+     * closing a forgotten one), works all day.
      */
-    public const DAY_STARTS_AT = 7;
+    public const DAY_STARTS_AT = 6;
 
-    /** 7:00 of the cash day in course: today's, or yesterday's before 7:00 */
-    public static function cashDayStart(): CarbonInterface
+    /** 6:00 of the day after it was opened, in the clinic's time */
+    public function pendingCloseFrom(): CarbonInterface
     {
-        $start = now()->setTime(self::DAY_STARTS_AT, 0);
-
-        return now()->lt($start) ? $start->subDay() : $start;
+        return $this->opened_at->copy()->setTimezone(ClinicTime::TIMEZONE)
+            ->startOfDay()->addDay()->setTime(self::DAY_STARTS_AT, 0);
     }
 
     public function isPendingClose(): bool
     {
-        return $this->isOpen() && $this->opened_at->lt(self::cashDayStart());
+        return $this->isOpen() && now()->gte($this->pendingCloseFrom());
     }
 
-    /** Its opener or an administrator, while it is from the cash day in course */
+    /** Its opener or an administrator, while it is not left open from a previous day */
     public function canCollect(User $user): bool
     {
         return $this->canBeOperatedBy($user) && ! $this->isPendingClose();
@@ -123,8 +124,7 @@ class CashShift extends Model
     }
 
     /**
-     * «el 09/11/2026 a las 8:00 AM», when it was opened, in the clinic's time.
-     * With the hour, a shift opened today before 7:00 is not taken for today's.
+     * «el 09/11/2026 a las 8:00 AM», when it was opened, in the clinic's time
      */
     public function openedWhen(): string
     {

@@ -229,7 +229,7 @@ describe('Cuadre de caja', () => {
 
         expect(
             screen.getByText(
-                /Este turno es de un día de caja anterior \(el día de caja empieza a las 7:00 AM\) y no se cerró\. Ya no se puede cobrar ni hacer retiros en él: cuádralo y ciérralo para abrir el de hoy\./,
+                /Este turno es de un día anterior y no se cerró\. Desde las 6:00 AM ya no se puede cobrar ni hacer retiros en él: cuádralo y ciérralo para abrir el de hoy\./,
             ),
         ).toBeTruthy();
         expect(
