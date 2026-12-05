@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ClinicTime;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -88,10 +90,53 @@ class CashShift extends Model
         return $this->status === 'abierto';
     }
 
-    /** An open shift that started before today was not closed at the end of its day. */
+    /**
+     * The cash day runs from 7:00 to 7:00, so a night shift keeps collecting
+     * past midnight. A shift still open after that is from a day already gone:
+     * it is counted and closed, and nothing more is collected in it.
+     */
+    public const DAY_STARTS_AT = 7;
+
+    /** 7:00 of the cash day in course: today's, or yesterday's before 7:00 */
+    public static function cashDayStart(): CarbonInterface
+    {
+        $start = now()->setTime(self::DAY_STARTS_AT, 0);
+
+        return now()->lt($start) ? $start->subDay() : $start;
+    }
+
     public function isPendingClose(): bool
     {
-        return $this->isOpen() && $this->opened_at->lt(today());
+        return $this->isOpen() && $this->opened_at->lt(self::cashDayStart());
+    }
+
+    /** Its opener or an administrator, while it is from the cash day in course */
+    public function canCollect(User $user): bool
+    {
+        return $this->canBeOperatedBy($user) && ! $this->isPendingClose();
+    }
+
+    /** Count, close or correct it: its opener or an administrator */
+    public function canBeOperatedBy(User $user): bool
+    {
+        return $this->isOpen() && ($this->opened_by === $user->id || $user->hasRole('administrador'));
+    }
+
+    /**
+     * «el 09/11/2026 a las 8:00 AM», when it was opened, in the clinic's time.
+     * With the hour, a shift opened today before 7:00 is not taken for today's.
+     */
+    public function openedWhen(): string
+    {
+        $at = $this->opened_at->copy()->setTimezone(ClinicTime::TIMEZONE);
+
+        return 'el '.$at->format('d/m/Y').' a las '.ClinicTime::time($at);
+    }
+
+    /** «El turno de caja abierto el 09/11/2026 a las 8:00 AM no se cerró.» */
+    public function pendingCloseMessage(string $then): string
+    {
+        return "El turno de caja abierto {$this->openedWhen()} no se cerró. Cuádralo y ciérralo{$then}.";
     }
 
     /** @return BelongsTo<User, $this> */

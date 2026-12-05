@@ -80,7 +80,7 @@ class HandleInertiaRequests extends Middleware
      * The open cash register shift for the topbar indicator, shown to users
      * who bill or run the register. Null when closed or for everyone else.
      *
-     * @return array{id: int, opened_by: string, opened_at: string, mine: bool, can_operate: bool, pending_close: bool}|null
+     * @return array{id: int, opened_by: string, opened_at: string, mine: bool, can_operate: bool, can_collect: bool, pending_close: bool}|null
      */
     private function resolveCashShift(?User $user): ?array
     {
@@ -98,7 +98,8 @@ class HandleInertiaRequests extends Middleware
             'opened_by' => $shift->opener->name,
             'opened_at' => ClinicTime::dateTime($shift->opened_at),
             'mine' => $shift->opened_by === $user->id,
-            'can_operate' => $shift->opened_by === $user->id || $user->hasRole('administrador'),
+            'can_operate' => $shift->canBeOperatedBy($user),
+            'can_collect' => $shift->canCollect($user),
             'pending_close' => $shift->isPendingClose(),
         ];
     }

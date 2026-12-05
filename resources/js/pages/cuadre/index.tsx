@@ -91,8 +91,10 @@ function ShiftCuadre({
             {shift.pending_close && (
                 <div className="flex items-center gap-2 rounded-xl border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error-strong">
                     <TriangleAlert className="h-4 w-4 shrink-0" />
-                    Este turno es de un día anterior y no se cerró. Cuádralo y
-                    ciérralo para abrir uno nuevo.
+                    Este turno es de un día de caja anterior (el día de caja
+                    empieza a las 7:00 AM) y no se cerró. Ya no se puede cobrar
+                    ni hacer retiros en él: cuádralo y ciérralo para abrir el de
+                    hoy.
                 </div>
             )}
             <ShiftStats shift={shift} expected={expected} counted={counted} />
@@ -103,7 +105,7 @@ function ShiftCuadre({
                     {(editable || shift.withdrawals.length > 0) && (
                         <WithdrawalsPanel
                             withdrawals={shift.withdrawals}
-                            canOperate={editable}
+                            canOperate={editable && shift.can_collect}
                         />
                     )}
                 </div>

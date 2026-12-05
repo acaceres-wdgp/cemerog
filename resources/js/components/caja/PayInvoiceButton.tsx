@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { CreditCard } from 'lucide-react';
 import OpenShiftDialog from '@/components/caja/OpenShiftDialog';
+import { collectBlockedReason } from '@/components/caja/shiftBlock';
 import { cn } from '@/lib/utils';
 import PaymentDialog from '@/pages/caja/components/PaymentDialog';
 import type { PayableInvoice } from '@/pages/caja/components/PaymentDialog';
@@ -33,7 +34,8 @@ export default function PayInvoiceButton({
         }
     }, [shift, payAfterShift]);
 
-    const blocked = shift !== null && !shift.can_operate;
+    const blockedReason = collectBlockedReason(shift);
+    const blocked = blockedReason !== null;
 
     const start = () => {
         if (shift === null) {
@@ -50,11 +52,7 @@ export default function PayInvoiceButton({
                 type="button"
                 onClick={start}
                 disabled={blocked}
-                title={
-                    blocked
-                        ? `La caja está abierta por ${shift?.opened_by}`
-                        : undefined
-                }
+                title={blockedReason ?? undefined}
                 className={cn(
                     'inline-flex h-9 flex-none cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-medium whitespace-nowrap text-text-body hover:bg-accent-bg disabled:cursor-not-allowed disabled:opacity-50',
                     className,

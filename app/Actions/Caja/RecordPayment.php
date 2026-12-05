@@ -85,9 +85,22 @@ class RecordPayment
             throw ValidationException::withMessages(['shift' => 'Abre un turno de caja para cobrar.']);
         }
 
-        if ($shift->opened_by !== $user->id && ! $user->hasRole('administrador')) {
+        if (! $shift->canBeOperatedBy($user) && $shift->isPendingClose()) {
+            throw ValidationException::withMessages([
+                'shift' => "El turno de caja abierto {$shift->openedWhen()} por {$shift->opener->name} no se cerró. Debe cuadrarlo y cerrarlo esa persona o un administrador.",
+            ]);
+        }
+
+        if (! $shift->canBeOperatedBy($user)) {
             throw ValidationException::withMessages([
                 'shift' => "La caja está abierta por {$shift->opener->name}. Solo esa persona puede cobrar en este turno.",
+            ]);
+        }
+
+        // Today's money goes in today's shift, never in one left open
+        if ($shift->isPendingClose()) {
+            throw ValidationException::withMessages([
+                'shift' => $shift->pendingCloseMessage(', y abre el turno de hoy para cobrar'),
             ]);
         }
 

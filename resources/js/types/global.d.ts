@@ -34,6 +34,8 @@ export interface CashShiftProp {
     opened_at: string;
     mine: boolean;
     can_operate: boolean;
+    /** Not in a shift left open from a previous day: it is closed first */
+    can_collect: boolean;
     pending_close: boolean;
 }
 

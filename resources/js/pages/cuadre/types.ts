@@ -50,6 +50,7 @@ export type CashShiftView = {
     closed_at: string | null;
     pending_close: boolean;
     can_operate: boolean;
+    can_collect: boolean;
     summary: ShiftSummary;
     counted: ShiftCount | null;
     difference: number | null;

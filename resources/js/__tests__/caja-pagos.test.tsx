@@ -73,6 +73,7 @@ const myShift = {
     opened_at: '31/10/2026 08:00',
     mine: true,
     can_operate: true,
+    can_collect: true,
     pending_close: false,
 };
 
@@ -93,6 +94,7 @@ describe('Registrar pago', () => {
             ...myShift,
             mine: false,
             can_operate: false,
+            can_collect: false,
             opened_by: 'Kenia Marte',
         };
         render(<AccountPanel invoice={invoice} canVoid={false} />);
@@ -102,6 +104,48 @@ describe('Registrar pago', () => {
         ).toBeTruthy();
         expect(
             screen.queryByRole('button', { name: 'Registrar pago' }),
+        ).toBeNull();
+    });
+
+    it('a shift left open from a previous day blocks collecting, also for its cashier', () => {
+        page.props.cash_shift = {
+            ...myShift,
+            pending_close: true,
+            can_collect: false,
+        };
+        render(<AccountPanel invoice={invoice} canVoid={false} />);
+
+        expect(
+            screen.getByText(
+                /El turno de caja abierto el 31\/10\/2026 a las 08:00 no se cerró\. Cuádralo y ciérralo, y abre el turno de hoy para cobrar\./,
+            ),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: 'Ir a Cuadre de caja' }),
+        ).toHaveAttribute('href', '/cuadre-de-caja');
+        expect(
+            screen.queryByRole('button', { name: 'Registrar pago' }),
+        ).toBeNull();
+    });
+
+    it('another cashier learns who has to close a shift left open', () => {
+        page.props.cash_shift = {
+            ...myShift,
+            mine: false,
+            can_operate: false,
+            can_collect: false,
+            pending_close: true,
+            opened_by: 'Kenia Marte',
+        };
+        render(<AccountPanel invoice={invoice} canVoid={false} />);
+
+        expect(
+            screen.getByText(
+                'El turno de caja abierto el 31/10/2026 a las 08:00 por Kenia Marte no se cerró. Debe cuadrarlo y cerrarlo esa persona o un administrador.',
+            ),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('link', { name: 'Ir a Cuadre de caja' }),
         ).toBeNull();
     });
 

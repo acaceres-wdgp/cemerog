@@ -35,6 +35,9 @@ class CashShiftController extends Controller
         /** @var User $user */
         $user = $request->user();
         $shift = $this->shiftOperableBy($user);
+        if ($shift->isPendingClose()) {
+            throw ValidationException::withMessages(['shift' => $shift->pendingCloseMessage(' antes de hacer retiros')]);
+        }
 
         $action->handle($shift, $user, (int) $request->validated('amount'), (string) $request->validated('reason'));
 
