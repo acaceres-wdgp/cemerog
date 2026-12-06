@@ -245,9 +245,7 @@ describe('Ingreso de resultados', () => {
         expect(
             screen.getByRole('link', { name: /Imprimir resultado/ }),
         ).toHaveAttribute('href', '/laboratorio/ordenes/1/imprimir');
-        fireEvent.click(
-            screen.getByRole('button', { name: /Marcar como entregado/ }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Completar' }));
         expect(mockPost).toHaveBeenCalledWith(
             '/laboratorio/ordenes/1/entregar',
             {},

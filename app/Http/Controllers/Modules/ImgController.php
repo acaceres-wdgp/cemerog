@@ -131,11 +131,11 @@ class ImgController extends Controller
     public function deliver(ImagingOrder $order): RedirectResponse
     {
         if ($order->status !== 'listo') {
-            return back()->withErrors(['order' => 'Solo se entrega un informe firmado.']);
+            return back()->withErrors(['order' => 'Solo se completa un informe firmado.']);
         }
         $order->update(['status' => 'entregado', 'delivered_at' => now()]);
 
-        Toast::success("Estudio {$order->number} entregado a {$order->patient->full_name}.");
+        Toast::success("Estudio {$order->number} de {$order->patient->full_name} completado.");
 
         return back();
     }

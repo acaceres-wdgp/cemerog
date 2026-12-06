@@ -109,11 +109,11 @@ class LabController extends Controller
     public function deliver(LabOrder $order): RedirectResponse
     {
         if ($order->status !== 'validada') {
-            return back()->withErrors(['order' => 'Solo se entrega un resultado validado.']);
+            return back()->withErrors(['order' => 'Solo se completa un resultado validado.']);
         }
         $order->update(['status' => 'entregada', 'delivered_at' => now()]);
 
-        Toast::success("Resultado {$order->number} entregado a {$order->patient->full_name}.");
+        Toast::success("Resultado {$order->number} de {$order->patient->full_name} completado.");
 
         return back();
     }

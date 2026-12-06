@@ -150,7 +150,9 @@ test('results are saved, flagged out of range and validated by the bioanalyst', 
         ->post("/laboratorio/ordenes/{$order->id}/resultados", ['results' => [$glucose->id => '90']])
         ->assertSessionHasErrors(['order']);
 
-    $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/entregar")->assertSessionHasNoErrors();
+    $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/entregar")
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', "Resultado {$order->number} de {$order->patient->full_name} completado.");
     expect($order->fresh()->status)->toBe('entregada')->and($order->fresh()->delivered_at)->not->toBeNull();
 });
 
@@ -223,4 +225,11 @@ test('the analyses of a consultation never go into the account of the day', func
     expect($day->fresh()->status)->toBe('pendiente_facturar')
         ->and($day->charges()->where('type', 'laboratorio')->count())->toBe(0)
         ->and(Account::count())->toBe(2);
+});
+
+test('only a validated result is completed', function () {
+    $order = billedOrderFromConsult($this, [$this->glucosa]);
+
+    $this->actingAs($this->bio)->post("/laboratorio/ordenes/{$order->id}/entregar")
+        ->assertSessionHasErrors(['order' => 'Solo se completa un resultado validado.']);
 });
