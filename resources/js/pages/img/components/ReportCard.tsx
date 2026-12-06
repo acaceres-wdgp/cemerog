@@ -233,7 +233,7 @@ export default function ReportCard({
                                 }
                             >
                                 <Package className="h-4 w-4" />
-                                Marcar como entregado
+                                Completar
                             </button>
                         )}
                     </div>

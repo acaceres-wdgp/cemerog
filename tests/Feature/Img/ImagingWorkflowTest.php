@@ -123,10 +123,13 @@ test('a doctor can draft but not sign; a signed report is delivered', function (
     $report = ['findings' => 'Normal.', 'conclusion' => 'Normal.'];
 
     $this->actingAs($this->medico)->post("/imagenes/ordenes/{$order->id}/firmar", $report)->assertForbidden();
-    $this->actingAs($this->medico)->post("/imagenes/ordenes/{$order->id}/entregar")->assertSessionHasErrors('order');
+    $this->actingAs($this->medico)->post("/imagenes/ordenes/{$order->id}/entregar")
+        ->assertSessionHasErrors(['order' => 'Solo se completa un informe firmado.']);
 
     $this->actingAs($this->tecnico)->post("/imagenes/ordenes/{$order->id}/firmar", $report);
-    $this->actingAs($this->tecnico)->post("/imagenes/ordenes/{$order->id}/entregar")->assertSessionHasNoErrors();
+    $this->actingAs($this->tecnico)->post("/imagenes/ordenes/{$order->id}/entregar")
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('inertia.flash_data.toast.message', "Estudio {$order->number} de {$order->patient->full_name} completado.");
 
     expect($order->fresh()->status)->toBe('entregado')
         ->and($order->fresh()->delivered_at)->not->toBeNull();

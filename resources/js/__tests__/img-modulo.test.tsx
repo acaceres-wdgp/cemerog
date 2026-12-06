@@ -202,9 +202,7 @@ describe('Imágenes · informe', () => {
                 .getAttribute('href'),
         ).toBe('/imagenes/ordenes/8/imprimir');
 
-        fireEvent.click(
-            screen.getByRole('button', { name: /Marcar como entregado/ }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Completar' }));
         expect(mockPost).toHaveBeenCalledWith(
             '/imagenes/ordenes/8/entregar',
             {},
