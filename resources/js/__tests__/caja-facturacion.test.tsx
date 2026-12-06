@@ -39,6 +39,7 @@ const myShift = {
     opened_at: '31/10/2026 08:00',
     mine: true,
     can_operate: true,
+    can_collect: true,
     pending_close: false,
 };
 

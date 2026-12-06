@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Ban, CreditCard, FileText, Printer, QrCode } from 'lucide-react';
 import OpenShiftDialog from '@/components/caja/OpenShiftDialog';
+import { collectBlockedReason } from '@/components/caja/shiftBlock';
 import caja from '@/routes/caja';
 import type { CashShiftProp } from '@/types/global';
 import type { BillableAccount, InvoiceDetail } from '../types';
@@ -151,7 +152,8 @@ export default function AccountPanel({
             setDialog(next);
         }
     };
-    const blocked = shift !== null && !shift.can_operate;
+    const blockedReason = collectBlockedReason(shift);
+    const blocked = blockedReason !== null;
 
     const title = invoice
         ? `Factura ${invoice.number} · ${invoice.credit_due_date ? 'Crédito' : 'Contado'}`
@@ -261,8 +263,18 @@ export default function AccountPanel({
                 )}
                 {blocked && (
                     <p className="rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
-                        La caja está abierta por {shift?.opened_by}. Solo esa
-                        persona puede cobrar en este turno.
+                        {blockedReason}
+                        {shift?.pending_close && shift.can_operate && (
+                            <>
+                                {' '}
+                                <Link
+                                    href="/cuadre-de-caja"
+                                    className="font-medium text-primary underline"
+                                >
+                                    Ir a Cuadre de caja
+                                </Link>
+                            </>
+                        )}
                     </p>
                 )}
                 {invoice?.status === 'anulada' && (

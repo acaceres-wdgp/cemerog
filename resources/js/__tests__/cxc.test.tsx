@@ -32,6 +32,7 @@ const myShift = {
     opened_at: '31/10/2026 08:00',
     mine: true,
     can_operate: true,
+    can_collect: true,
     pending_close: false,
 };
 
@@ -172,6 +173,23 @@ describe('Cuentas por cobrar', () => {
             '/facturacion/facturas/2/pagos',
             { payments: [{ method: 'efectivo', amount: 200000 }] },
             expect.anything(),
+        );
+    });
+
+    it('a shift left open from a previous day disables «Registrar pago» and says why', () => {
+        page.props.cash_shift = {
+            ...myShift,
+            pending_close: true,
+            can_collect: false,
+        };
+        render(<CxcIndex invoices={invoices} />);
+        const row = screen.getByText('Juan Pérez').closest('tr')!;
+        const button = within(row).getByRole('button', {
+            name: 'Registrar pago',
+        });
+        expect(button).toBeDisabled();
+        expect(button.getAttribute('title')).toMatch(
+            /El turno de caja abierto el .* a las .* no se cerró/,
         );
     });
 

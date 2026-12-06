@@ -299,3 +299,89 @@ test('the receipts migration can be rolled back', function () {
     Artisan::call('migrate', ['--path' => "database/migrations/{$migration}.php"]);
     expect(Schema::hasTable('receipts'))->toBeTrue();
 });
+
+// ─── A shift left open: blocked at 6:00 of the next day ─────────────────────────────
+
+test('a night shift keeps collecting until 6:00 of the next day', function () {
+    Carbon\Carbon::setTestNow('2026-11-09 22:00:00');
+    openRegister($this->cajero);
+
+    Carbon\Carbon::setTestNow('2026-11-10 05:59:00');
+    pay($this->cajero, $this->invoice, [['method' => 'efectivo', 'amount' => 100000]])
+        ->assertSessionHasNoErrors();
+
+    expect(Receipt::count())->toBe(1);
+});
+
+test('a shift left open from a previous day collects nothing more, not even for its opener or an administrator', function () {
+    Carbon\Carbon::setTestNow('2026-11-09 08:00:00');
+    openRegister($this->cajero);
+
+    Carbon\Carbon::setTestNow('2026-11-10 06:00:00');
+    foreach ([$this->cajero, $this->admin] as $user) {
+        pay($user, $this->invoice, [['method' => 'efectivo', 'amount' => 100000]])
+            ->assertSessionHasErrors(['shift' => 'El turno de caja abierto el 09/11/2026 a las 8:00 AM no se cerró. Cuádralo y ciérralo, y abre el turno de hoy para cobrar.']);
+    }
+
+    expect(Receipt::count())->toBe(0);
+});
+
+test('once the old shift is closed, today\'s shift collects and the money stays in its day', function () {
+    Carbon\Carbon::setTestNow('2026-11-09 08:00:00');
+    $old = openRegister($this->cajero);
+
+    Carbon\Carbon::setTestNow('2026-11-10 08:00:00');
+    $this->actingAs($this->cajero)
+        ->post('/cuadre-de-caja/cerrar', ['counted_cash' => 100000, 'confirmed' => true])
+        ->assertSessionHasNoErrors();
+    $today = openRegister($this->cajero);
+
+    pay($this->cajero, $this->invoice, [['method' => 'efectivo', 'amount' => 200000]])
+        ->assertSessionHasNoErrors();
+
+    expect(Receipt::first()->cash_shift_id)->toBe($today->id)
+        ->and($old->fresh()->status)->toBe('cerrado');
+});
+
+test('another cashier learns that the shift left open has to be closed by its opener or an administrator', function () {
+    Carbon\Carbon::setTestNow('2026-11-09 08:00:00');
+    openRegister($this->otro);
+
+    Carbon\Carbon::setTestNow('2026-11-10 08:00:00');
+    pay($this->cajero, $this->invoice, [['method' => 'efectivo', 'amount' => 100000]])
+        ->assertSessionHasErrors(['shift' => "El turno de caja abierto el 09/11/2026 a las 8:00 AM por {$this->otro->name} no se cerró. Debe cuadrarlo y cerrarlo esa persona o un administrador."]);
+});
+
+test('a shift opened before 6:00 today, after closing the old one at 3:00, keeps collecting all day', function () {
+    Carbon\Carbon::setTestNow('2026-11-08 09:00:00');
+    openRegister($this->cajero);
+
+    // The forgotten shift is closed at 3:00 and a new one opened at 5:00
+    Carbon\Carbon::setTestNow('2026-11-10 03:00:00');
+    $this->actingAs($this->cajero)
+        ->post('/cuadre-de-caja/cerrar', ['counted_cash' => 100000, 'confirmed' => true])
+        ->assertSessionHasNoErrors();
+    Carbon\Carbon::setTestNow('2026-11-10 05:00:00');
+    $today = openRegister($this->cajero);
+
+    foreach (['2026-11-10 06:00:00', '2026-11-10 23:30:00'] as $moment) {
+        Carbon\Carbon::setTestNow($moment);
+        pay($this->cajero, $this->invoice, [['method' => 'efectivo', 'amount' => 50000]])
+            ->assertSessionHasNoErrors();
+    }
+    expect(Receipt::where('cash_shift_id', $today->id)->count())->toBe(2);
+
+    // The next day at 6:00 it is a shift left open from a previous day
+    Carbon\Carbon::setTestNow('2026-11-11 06:00:00');
+    pay($this->cajero, $this->invoice, [['method' => 'efectivo', 'amount' => 50000]])
+        ->assertSessionHasErrors(['shift' => 'El turno de caja abierto el 10/11/2026 a las 5:00 AM no se cerró. Cuádralo y ciérralo, y abre el turno de hoy para cobrar.']);
+});
+
+test('a shift from two days ago is already blocked before 6:00', function () {
+    Carbon\Carbon::setTestNow('2026-11-08 09:00:00');
+    openRegister($this->cajero);
+
+    Carbon\Carbon::setTestNow('2026-11-10 03:00:00');
+    pay($this->cajero, $this->invoice, [['method' => 'efectivo', 'amount' => 50000]])
+        ->assertSessionHasErrors(['shift']);
+});

@@ -265,3 +265,53 @@ test('the cash shift migration can be rolled back', function () {
     Artisan::call('migrate', ['--path' => "database/migrations/{$migration}.php"]);
     expect(Schema::hasTable('cash_shifts'))->toBeTrue();
 });
+
+// ─── A shift left open: blocked at 6:00 of the next day ─────────────────────────────
+
+test('no withdrawals from a shift left open from a previous day; it can still be closed', function () {
+    Carbon\Carbon::setTestNow('2026-11-09 08:00:00');
+    $shift = openShift($this->cajero, 500000);
+
+    Carbon\Carbon::setTestNow('2026-11-10 07:30:00');
+    $this->actingAs($this->cajero)
+        ->post('/caja/turno/retiros', ['amount' => 100000, 'reason' => 'Depósito al banco'])
+        ->assertSessionHasErrors(['shift' => 'El turno de caja abierto el 09/11/2026 a las 8:00 AM no se cerró. Cuádralo y ciérralo antes de hacer retiros.']);
+
+    $this->actingAs($this->cajero)
+        ->post('/cuadre-de-caja/cerrar', ['counted_cash' => 500000, 'confirmed' => true])
+        ->assertSessionHasNoErrors();
+    expect($shift->fresh()->status)->toBe('cerrado');
+});
+
+test('a night shift is pending close only from 6:00, and then it can no longer collect', function () {
+    Carbon\Carbon::setTestNow('2026-11-09 22:00:00');
+    openShift($this->cajero);
+
+    Carbon\Carbon::setTestNow('2026-11-10 05:59:00');
+    $this->actingAs($this->cajero)->get('/cuadre-de-caja')
+        ->assertInertia(fn ($page) => $page
+            ->where('cash_shift.pending_close', false)
+            ->where('cash_shift.can_collect', true)
+        );
+
+    Carbon\Carbon::setTestNow('2026-11-10 06:00:00');
+    $this->actingAs($this->cajero)->get('/cuadre-de-caja')
+        ->assertInertia(fn ($page) => $page
+            ->where('cash_shift.pending_close', true)
+            ->where('cash_shift.can_collect', false)
+            ->where('cash_shift.can_operate', true)
+            ->where('shift.can_collect', false)
+        );
+});
+
+test('a shift opened today before 6:00 is not pending close today', function () {
+    Carbon\Carbon::setTestNow('2026-11-10 05:00:00');
+    openShift($this->cajero);
+
+    Carbon\Carbon::setTestNow('2026-11-10 07:30:00');
+    $this->actingAs($this->cajero)->get('/cuadre-de-caja')
+        ->assertInertia(fn ($page) => $page
+            ->where('cash_shift.pending_close', false)
+            ->where('cash_shift.can_collect', true)
+        );
+});

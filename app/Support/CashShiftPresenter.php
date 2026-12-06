@@ -34,7 +34,9 @@ class CashShiftPresenter
             'closed_by' => $shift->closer?->name,
             'closed_at' => ClinicTime::dateTime($shift->closed_at),
             'pending_close' => $open && $shift->isPendingClose(),
-            'can_operate' => $open && ($shift->opened_by === $user->id || $user->hasRole('administrador')),
+            'can_operate' => $shift->canBeOperatedBy($user),
+            // Not in a shift left open from a previous day: it is closed first
+            'can_collect' => $shift->canCollect($user),
             'summary' => $this->summary->handle($shift),
             'counted' => $open ? null : [
                 'cash' => $shift->counted_cash,

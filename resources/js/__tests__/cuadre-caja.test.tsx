@@ -54,6 +54,7 @@ const openShift: CashShiftView = {
     closed_at: null,
     pending_close: false,
     can_operate: true,
+    can_collect: true,
     summary: {
         opening: 100000,
         income: { efectivo: 200000, tarjeta: 100000, transferencia: 50000 },
@@ -211,6 +212,32 @@ describe('Cuadre de caja', () => {
             target: { value: 'Datáfono con un pago menos' },
         });
         expect(close).not.toBeDisabled();
+    });
+
+    it('a shift left open from a previous day is closed, with no withdrawals', () => {
+        render(
+            <CuadreIndex
+                {...props({
+                    shift: {
+                        ...openShift,
+                        pending_close: true,
+                        can_collect: false,
+                    },
+                })}
+            />,
+        );
+
+        expect(
+            screen.getByText(
+                /Este turno es de un día anterior y no se cerró\. Desde las 6:00 AM ya no se puede cobrar ni hacer retiros en él: cuádralo y ciérralo para abrir el de hoy\./,
+            ),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'Registrar retiro' }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Cerrar turno' }),
+        ).toBeTruthy();
     });
 
     it('another cashier cannot close the shift', () => {
