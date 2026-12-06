@@ -95,7 +95,10 @@ class PortalResultsController extends Controller
             'patient' => $this->patient($code),
             'studies' => $details,
             'clinic' => Clinic::info(),
-        ])->setPaper('letter')->download($filename);
+        ])
+            // Only the letters it uses: a whole font made each PDF weigh ~880 KB
+            ->setOption('isFontSubsettingEnabled', true)
+            ->setPaper('letter')->download($filename);
     }
 
     /**

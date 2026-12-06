@@ -80,7 +80,7 @@ export default function PortalEstudio({
                                     .join(' · ')}
                             </div>
                         </div>
-                        <div className="text-right text-[12.5px] text-secondary-fg">
+                        <div className="text-left text-[12.5px] text-secondary-fg sm:text-right">
                             <div className="font-semibold text-text-heading">
                                 {s.name}
                             </div>
@@ -116,7 +116,7 @@ export default function PortalEstudio({
                     {s.kind === 'lab' ? (
                         <>
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[520px] border-collapse text-[14px]">
+                                <table className="w-full border-collapse text-[14px] sm:min-w-[520px]">
                                     <thead>
                                         <tr>
                                             <th
@@ -139,7 +139,10 @@ export default function PortalEstudio({
                                             </th>
                                             <th
                                                 scope="col"
-                                                className={cn(th, 'text-left')}
+                                                className={cn(
+                                                    th,
+                                                    'hidden text-left sm:table-cell',
+                                                )}
                                             >
                                                 Valores de referencia
                                             </th>
@@ -148,7 +151,17 @@ export default function PortalEstudio({
                                     <tbody>
                                         {s.rows?.map((r) => (
                                             <tr key={r.test}>
-                                                <td className={td}>{r.test}</td>
+                                                <td className={td}>
+                                                    {r.test}
+                                                    {/* On a phone the range goes here, not in a column off the screen */}
+                                                    {r.reference && (
+                                                        <div className="mt-0.5 text-[12.5px] text-secondary-fg tabular-nums sm:hidden">
+                                                            Ref. {r.reference}
+                                                            {r.unit &&
+                                                                ` ${r.unit}`}
+                                                        </div>
+                                                    )}
+                                                </td>
                                                 <td
                                                     className={cn(
                                                         td,
@@ -174,7 +187,7 @@ export default function PortalEstudio({
                                                 <td
                                                     className={cn(
                                                         td,
-                                                        'text-secondary-fg tabular-nums',
+                                                        'hidden text-secondary-fg tabular-nums sm:table-cell',
                                                     )}
                                                 >
                                                     {r.reference}
@@ -193,7 +206,12 @@ export default function PortalEstudio({
                                 <b className="state-espera text-[var(--state-text)]">
                                     B
                                 </b>{' '}
-                                (bajo) están fuera del rango de referencia.
+                                (bajo) están fuera del rango de referencia, y
+                                con{' '}
+                                <b className="state-espera text-[var(--state-text)]">
+                                    *
+                                </b>{' '}
+                                no coinciden con el valor esperado.
                             </p>
                         </>
                     ) : (

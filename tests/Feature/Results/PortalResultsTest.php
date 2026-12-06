@@ -3,6 +3,8 @@
 use App\Events\ResultPublished;
 use App\Models\ImagingAttachment;
 use App\Models\ResultAccessLog;
+use App\Support\Clinic;
+use App\Support\PortalStudies;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -152,4 +154,28 @@ test('validating a lab order or signing a report publishes the result', function
         ->post("/imagenes/ordenes/{$this->xray->id}/firmar", ['findings' => 'Normal.', 'conclusion' => 'Sin hallazgos.'])
         ->assertSessionHasNoErrors();
     Event::assertDispatched(ResultPublished::class, fn (ResultPublished $e) => $e->study->is($this->xray));
+});
+
+// ─── The PDF ──────────────────────────────────────────────────────────────────
+
+test('the PDF embeds only the letters it uses, so it stays light', function () {
+    portalValidateLab($this->lab, $this->bioanalista);
+    portalLogin($this->code);
+
+    $pdf = $this->get("/resultados/estudio/lab-{$this->lab->id}/pdf");
+
+    expect(strlen($pdf->getContent()))->toBeLessThan(150_000);
+});
+
+test('the PDF keeps the invoice number whole and explains A, B and *', function () {
+    portalValidateLab($this->lab, $this->bioanalista);
+
+    $html = view('portal.results-pdf', [
+        'patient' => ['name' => 'Rosa María Peña Almonte', 'age_sex' => '34 años · F', 'service_date' => '06/12/2026', 'invoice' => 'F-0000010'],
+        'studies' => [[...PortalStudies::detail($this->lab->fresh()), 'embedded' => []]],
+        'clinic' => Clinic::info(),
+    ])->render();
+
+    expect($html)->toContain('<span class="nowrap">Factura F-0000010</span>')
+        ->and($html)->toContain('están fuera del rango de referencia, y con <span class="flag">*</span> no coinciden con el valor esperado.');
 });
