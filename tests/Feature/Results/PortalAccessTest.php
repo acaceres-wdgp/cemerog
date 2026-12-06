@@ -95,7 +95,10 @@ test('an expired or revoked code does not enter and says so', function () {
         ]);
 
     ResultAccessCode::first()->update(['expires_at' => now()->addDays(10), 'revoked_at' => now()]);
-    portalLogin($this->code)->assertSessionHas('inertia.flash_data.access_error.type', 'vencido');
+    portalLogin($this->code)->assertSessionHas('inertia.flash_data.access_error', [
+        'type' => 'revocado',
+        'date' => now()->format('d/m/Y'),
+    ]);
     expect(session('portal.code_id'))->toBeNull();
 });
 

@@ -366,6 +366,61 @@ describe('Facturación', () => {
         ).toBeTruthy();
     });
 
+    it('voiding an invoice with studies warns that its results code stops working', () => {
+        const withResults = {
+            ...invoice,
+            results: { code: null },
+        };
+        const { rerender } = render(
+            <CajaIndex
+                {...props({
+                    pending_accounts: [],
+                    selected_invoice: withResults,
+                    can_void: true,
+                })}
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Anular factura' }));
+        expect(
+            screen.getByText(
+                'El código de resultados de esta factura dejará de funcionar.',
+            ),
+        ).toBeTruthy();
+
+        rerender(
+            <CajaIndex
+                {...props({
+                    pending_accounts: [],
+                    selected_invoice: { ...invoice, id: 10 },
+                    can_void: true,
+                })}
+            />,
+        );
+        expect(
+            screen.queryByText(
+                'El código de resultados de esta factura dejará de funcionar.',
+            ),
+        ).toBeNull();
+    });
+
+    it('a voided invoice offers no new results code', () => {
+        render(
+            <CajaIndex
+                {...props({
+                    pending_accounts: [],
+                    selected_invoice: {
+                        ...invoice,
+                        status: 'anulada',
+                        results: { code: null },
+                    },
+                })}
+            />,
+        );
+        expect(
+            screen.queryByRole('button', { name: 'Código de resultados' }),
+        ).toBeNull();
+    });
+
     it('loads an invoice from the server when picked in the list', () => {
         render(
             <CajaIndex

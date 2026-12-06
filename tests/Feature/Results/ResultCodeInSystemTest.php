@@ -79,7 +79,7 @@ test('a new code from caja or recepción makes the previous one stop working', f
         ->and(ResultAccessCode::whereNull('revoked_at')->count())->toBe(1);
 
     auth()->logout();
-    portalLogin($oldPlain)->assertSessionHas('inertia.flash_data.access_error.type', 'vencido');
+    portalLogin($oldPlain)->assertSessionHas('inertia.flash_data.access_error.type', 'revocado');
     $new = ResultAccessCode::whereNull('revoked_at')->sole();
     portalLogin('CMG-'.$new->code_encrypted)->assertRedirect('/resultados/mis-resultados');
 
@@ -94,4 +94,43 @@ test('no code is made for an invoice without lab or imaging', function () {
 
     $this->actingAs($this->caja)->post("/facturacion/facturas/{$invoice->id}/codigo-resultados")->assertNotFound();
     expect(ResultAccessCode::count())->toBe(0);
+});
+
+// ─── A voided invoice: its code stops working ─────────────────────────────────
+
+test('after voiding the invoice its code no longer enters the portal and says why', function () {
+    $invoice = billedPortalInvoice(['laboratorio'], $this->caja);
+    $plain = 'CMG-'.ResultAccessCode::sole()->code_encrypted;
+    $admin = portalStaff('administrador');
+
+    $this->actingAs($admin)
+        ->post("/facturacion/facturas/{$invoice->id}/anular", ['void_reason' => 'Paciente equivocado'])
+        ->assertSessionHasNoErrors();
+
+    auth()->logout();
+    portalLogin($plain)
+        ->assertSessionHas('inertia.flash_data.access_error', ['type' => 'revocado', 'date' => today()->format('d/m/Y')]);
+    expect(session('portal.code_id'))->toBeNull();
+});
+
+test('a code of an invoice voided before this rule no longer enters either', function () {
+    $invoice = billedPortalInvoice(['laboratorio'], $this->caja);
+    $code = ResultAccessCode::sole();
+    // Voided before: the invoice is voided but its code was left working
+    $invoice->update(['status' => 'anulada', 'voided_at' => now()->subDays(3)]);
+
+    portalLogin('CMG-'.$code->code_encrypted)
+        ->assertSessionHas('inertia.flash_data.access_error', ['type' => 'revocado', 'date' => now()->subDays(3)->format('d/m/Y')]);
+});
+
+test('no new code is made for a voided invoice', function () {
+    $invoice = billedPortalInvoice(['laboratorio'], $this->caja);
+    $admin = portalStaff('administrador');
+    $this->actingAs($admin)->post("/facturacion/facturas/{$invoice->id}/anular", ['void_reason' => 'Error']);
+
+    $this->actingAs($this->caja)
+        ->post("/facturacion/facturas/{$invoice->id}/codigo-resultados")
+        ->assertSessionHasErrors(['invoice' => 'Esta factura está anulada: su código de resultados ya no funciona. Vuelve a facturar la atención para obtener uno nuevo.']);
+
+    expect(ResultAccessCode::whereNull('revoked_at')->count())->toBe(0);
 });

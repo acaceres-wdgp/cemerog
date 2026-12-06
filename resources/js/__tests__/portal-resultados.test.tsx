@@ -137,6 +137,19 @@ describe('access', () => {
         );
     });
 
+    it('a code that is no longer valid (a new one, or its invoice voided) says since when', () => {
+        page.flash = { access_error: { type: 'revocado', date: '05/12/2026' } };
+        render(<PortalAcceso clinic={clinic} />);
+
+        const alert = screen.getByRole('alert').textContent;
+        expect(alert).toContain(
+            'Este código ya no es válido desde el 05/12/2026.',
+        );
+        expect(alert).toContain(
+            'Pide uno nuevo en recepción presentando tu cédula; tus resultados siguen guardados.',
+        );
+    });
+
     it('the help opens and closes', () => {
         render(<PortalAcceso clinic={clinic} />);
 

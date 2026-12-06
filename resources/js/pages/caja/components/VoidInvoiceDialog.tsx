@@ -40,6 +40,12 @@ export default function VoidInvoiceDialog({
             submitDisabled={reason.trim() === ''}
         >
             <div className="flex flex-col gap-2">
+                {invoice.results && (
+                    <p className="m-0 rounded-[10px] bg-app-bg px-3 py-2 text-[13px] text-muted">
+                        El código de resultados de esta factura dejará de
+                        funcionar.
+                    </p>
+                )}
                 {errors.invoice && (
                     <p className="text-xs text-error" role="alert">
                         {errors.invoice}

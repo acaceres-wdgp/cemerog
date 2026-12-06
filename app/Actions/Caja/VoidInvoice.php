@@ -3,6 +3,7 @@
 namespace App\Actions\Caja;
 
 use App\Models\Invoice;
+use App\Models\ResultAccessCode;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +38,13 @@ class VoidInvoice
             ]);
 
             $invoice->account()->update(['status' => 'pendiente_facturar']);
+
+            // Its results code stops working: whoever kept the voided invoice
+            // (e.g. one issued to the wrong patient) no longer sees the results.
+            // Billing the account again gives a new code.
+            ResultAccessCode::where('account_id', $invoice->account_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
 
             return $invoice;
         });

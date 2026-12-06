@@ -17,7 +17,9 @@ type AccessError =
     | { type: 'incompleto' }
     | { type: 'datos'; remaining: number }
     | { type: 'bloqueado' }
-    | { type: 'vencido'; date: string };
+    | { type: 'vencido'; date: string }
+    /** A new code was made, or its invoice was voided */
+    | { type: 'revocado'; date: string };
 
 const STEPS = [
     {
@@ -64,6 +66,12 @@ function errorText(error: AccessError): {
         case 'vencido':
             return {
                 title: `Este código venció el ${error.date}.`,
+                text: 'Pide uno nuevo en recepción presentando tu cédula; tus resultados siguen guardados.',
+                warn: true,
+            };
+        case 'revocado':
+            return {
+                title: `Este código ya no es válido desde el ${error.date}.`,
                 text: 'Pide uno nuevo en recepción presentando tu cédula; tus resultados siguen guardados.',
                 warn: true,
             };
