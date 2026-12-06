@@ -56,9 +56,33 @@ class ResultAccessCode extends Model
         return hash('sha256', $normalized.config('app.key'));
     }
 
+    /**
+     * Not revoked, not expired, and its invoice not voided: a code whose invoice
+     * was voided before voiding revoked it also stops working.
+     */
     public function isUsable(): bool
     {
-        return $this->revoked_at === null && $this->expires_at->isFuture();
+        return $this->revoked_at === null && $this->expires_at->isFuture() && ! $this->invoiceVoided();
+    }
+
+    /**
+     * Why it stopped working and since when, for the portal: «revocado» (a new
+     * code, or its invoice voided) or «vencido».
+     *
+     * @return array{type: 'revocado'|'vencido', date: string}
+     */
+    public function endedReason(): array
+    {
+        $revokedAt = $this->revoked_at ?? ($this->invoiceVoided() ? $this->invoice?->voided_at : null);
+
+        return $revokedAt !== null && $revokedAt->lt($this->expires_at)
+            ? ['type' => 'revocado', 'date' => $revokedAt->format('d/m/Y')]
+            : ['type' => 'vencido', 'date' => $this->expires_at->format('d/m/Y')];
+    }
+
+    private function invoiceVoided(): bool
+    {
+        return $this->invoice?->status === 'anulada';
     }
 
     /** @return BelongsTo<Account, $this> */

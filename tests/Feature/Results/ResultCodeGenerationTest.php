@@ -42,7 +42,7 @@ test('an account without lab or imaging gets no code', function () {
     expect(ResultAccessCode::count())->toBe(0);
 });
 
-test('billing the same account again (after voiding) keeps its code', function () {
+test('voiding the invoice revokes its code, and billing again gives a new one', function () {
     $admin = portalStaff('administrador');
     $account = portalAccount($this->patient, $this->caja, ['imagen']);
     billPortalAccount($account, $this->caja);
@@ -51,10 +51,29 @@ test('billing the same account again (after voiding) keeps its code', function (
     $this->actingAs($admin)
         ->post('/facturacion/facturas/'.$account->invoices()->value('id').'/anular', ['void_reason' => 'Error'])
         ->assertSessionHasNoErrors();
+    expect($first->fresh()->revoked_at)->not->toBeNull();
+
     billPortalAccount($account->fresh(), $this->caja);
 
-    expect(ResultAccessCode::count())->toBe(1)
-        ->and($first->fresh()->invoice_id)->toBe($account->invoices()->latest('id')->value('id'));
+    $new = ResultAccessCode::whereNull('revoked_at')->sole();
+    expect($new->id)->not->toBe($first->id)
+        ->and($new->code_hash)->not->toBe($first->code_hash)
+        ->and($new->invoice_id)->toBe($account->invoices()->latest('id')->value('id'))
+        ->and($first->fresh()->invoice_id)->toBe($account->invoices()->oldest('id')->value('id'));
+});
+
+test('voiding an invoice without studies touches no code', function () {
+    $admin = portalStaff('administrador');
+    $withStudies = portalAccount($this->patient, $this->caja, ['laboratorio']);
+    billPortalAccount($withStudies, $this->caja);
+    $other = portalAccount(portalPatient(), $this->caja, ['consulta']);
+    billPortalAccount($other, $this->caja);
+
+    $this->actingAs($admin)
+        ->post('/facturacion/facturas/'.$other->invoices()->value('id').'/anular', ['void_reason' => 'Error'])
+        ->assertSessionHasNoErrors();
+
+    expect(ResultAccessCode::sole()->revoked_at)->toBeNull();
 });
 
 test('the code is never stored in plain text', function () {

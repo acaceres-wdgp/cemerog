@@ -65,12 +65,10 @@ class PortalAccessController extends Controller
         }
 
         if (! $access->isUsable()) {
-            ResultAccessLog::record($request, 'login_fail', $access->id, ['reason' => 'expired']);
-            $ended = $access->revoked_at !== null && $access->revoked_at->lt($access->expires_at)
-                ? $access->revoked_at
-                : $access->expires_at;
+            $ended = $access->endedReason();
+            ResultAccessLog::record($request, 'login_fail', $access->id, ['reason' => $ended['type'] === 'vencido' ? 'expired' : 'revoked']);
 
-            return $this->fail('vencido', ['date' => $ended->format('d/m/Y')]);
+            return $this->fail($ended['type'], ['date' => $ended['date']]);
         }
 
         RateLimiter::clear($ipKey);

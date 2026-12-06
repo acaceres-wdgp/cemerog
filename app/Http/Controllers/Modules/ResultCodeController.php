@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Facturación › «Código de resultados»: a new code for a patient who lost it.
@@ -21,6 +22,11 @@ class ResultCodeController extends Controller
     public function regenerate(Request $request, Invoice $invoice, RegenerateResultAccessCode $action): RedirectResponse
     {
         abort_unless(GenerateResultAccessCode::accountHasResults($invoice->account), 404);
+        if ($invoice->status === 'anulada') {
+            throw ValidationException::withMessages([
+                'invoice' => 'Esta factura está anulada: su código de resultados ya no funciona. Vuelve a facturar la atención para obtener uno nuevo.',
+            ]);
+        }
         /** @var User $user */
         $user = $request->user();
 
