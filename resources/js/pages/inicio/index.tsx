@@ -3,419 +3,247 @@ import { Activity, Clock, DollarSign, Users } from 'lucide-react';
 import StatCard from '@/components/cemerog/StatCard';
 import StatusBadge from '@/components/cemerog/StatusBadge';
 import { useCan } from '@/hooks/use-can';
-import { formatClockTime } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
+import { ageLabel } from '@/lib/patient';
 import { caja, citas, lab, registro, tablero } from '@/routes';
 
-const MOCK_ATENCIONES = [
-    {
-        no: 'A-MG01-000234',
-        paciente: 'María García',
-        edad: 42,
-        estado: 'consulta' as const,
-        medico: 'Dra. Ana Rodríguez',
-        hora: '08:15',
-        motivo: 'Control ginecológico',
-    },
-    {
-        no: 'A-MG01-000235',
-        paciente: 'Juan Pérez',
-        edad: 28,
-        estado: 'espera' as const,
-        medico: 'Dr. Pedro Guzmán',
-        hora: '08:42',
-        motivo: 'Dolor de pecho',
-    },
-    {
-        no: 'A-MG01-000236',
-        paciente: 'Carmen López',
-        edad: 67,
-        estado: 'internado' as const,
-        medico: 'Dra. Ana Rodríguez',
-        hora: '07:30',
-        motivo: 'Neumonía bacteriana',
-    },
-    {
-        no: 'A-MG01-000237',
-        paciente: 'Luis Martínez',
-        edad: 35,
-        estado: 'pendiente' as const,
-        medico: 'Dr. Pedro Guzmán',
-        hora: '09:05',
-        motivo: 'Chequeo rutinario',
-    },
-    {
-        no: 'A-MG01-000238',
-        paciente: 'Rosa Fernández',
-        edad: 55,
-        estado: 'balance' as const,
-        medico: 'Dra. Sofía Castro',
-        hora: '09:20',
-        motivo: 'Seguimiento diabetes',
-    },
-];
-
-const MOCK_CITAS = [
-    {
-        hora: '10:00',
-        paciente: 'Ana Gómez',
-        medico: 'Dra. Ana Rodríguez',
-        tipo: 'Medicina general',
-        estado: 'Pendiente',
-    },
-    {
-        hora: '10:30',
-        paciente: 'Pedro Díaz',
-        medico: 'Dr. Pedro Guzmán',
-        tipo: 'Cardiología',
-        estado: 'Confirmada',
-    },
-    {
-        hora: '11:00',
-        paciente: 'Luisa Torres',
-        medico: 'Dra. Sofía Castro',
-        tipo: 'Pediatría',
-        estado: 'Confirmada',
-    },
-    {
-        hora: '11:30',
-        paciente: 'Carlos Reyes',
-        medico: 'Dra. Ana Rodríguez',
-        tipo: 'Medicina general',
-        estado: 'Pendiente',
-    },
-];
-
-const thStyle: React.CSSProperties = {
-    textAlign: 'left',
-    fontWeight: 600,
-    fontSize: 11.5,
-    letterSpacing: '.05em',
-    textTransform: 'uppercase',
-    color: '#56693f',
-    padding: '0 12px',
-    height: 40,
-    background: '#F6FAF1',
-    borderBottom: '1px solid #DCEBC9',
-    whiteSpace: 'nowrap',
+export type DashboardStats = {
+    attentions: number;
+    /** % against yesterday; null without data of yesterday */
+    attentions_trend: number | null;
+    waiting: number;
+    /** Centavos; null when the user does not see the money */
+    billed: number | null;
+    billed_trend: number | null;
+    pending: number | null;
 };
 
-export default function InicioIndex() {
+export type LatestAttention = {
+    id: number;
+    label: string;
+    patient: string;
+    age: number | null;
+    reason: string | null;
+    doctor: string;
+    time: string;
+    status: 'espera' | 'en_consulta' | 'atendido' | 'no_asistio';
+};
+
+export type TodayAppointment = {
+    id: number;
+    time: string | null;
+    patient: string;
+    doctor: string;
+    specialty: string;
+    status: 'pendiente' | 'confirmada' | 'en_lista' | 'atendida' | 'no_asistio';
+};
+
+type Props = {
+    greeting?: string;
+    date_label?: string;
+    stats?: DashboardStats;
+    latest_attentions?: LatestAttention[];
+    appointments?: TodayAppointment[];
+};
+
+const EMPTY_STATS: DashboardStats = {
+    attentions: 0,
+    attentions_trend: null,
+    waiting: 0,
+    billed: null,
+    billed_trend: null,
+    pending: null,
+};
+
+/** The state of a turn as the badges of the app show it */
+function TurnBadge({ status }: { status: LatestAttention['status'] }) {
+    switch (status) {
+        case 'espera':
+            return <StatusBadge state="espera" />;
+        case 'en_consulta':
+            return <StatusBadge state="consulta" />;
+        case 'atendido':
+            return <StatusBadge state="cita-atendida" label="Atendido" />;
+        case 'no_asistio':
+            return <StatusBadge state="cita-no_asistio" label="No asistió" />;
+    }
+}
+
+const card =
+    'min-w-0 overflow-hidden rounded-[14px] border border-card-border bg-white';
+const cardHead =
+    'flex items-center justify-between border-b border-divider px-5 py-[14px]';
+const cardTitle = 'font-serif text-[16px] font-semibold text-text-heading';
+const cardLink = 'text-[13px] font-medium text-primary hover:underline';
+const th =
+    'h-10 border-b border-accent-tip-border bg-table-header-bg px-3 text-left text-[11.5px] font-semibold tracking-[.05em] whitespace-nowrap text-table-header-text uppercase';
+const td = 'border-b border-divider px-3 py-[10px] align-middle';
+
+/** Inicio: the summary of the day, from the database */
+export default function InicioIndex({
+    greeting = '',
+    date_label = '',
+    stats = EMPTY_STATS,
+    latest_attentions = [],
+    appointments = [],
+}: Props) {
     const can = useCan();
+    const trend = (value: number | null) =>
+        value === null ? undefined : { value, label: 'vs ayer' };
 
     return (
         <div className="flex flex-col gap-5">
-            {/* Header */}
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h1
-                        style={{
-                            fontFamily: 'Bitter,Georgia,serif',
-                            fontWeight: 600,
-                            fontSize: 26,
-                            color: '#1f2d22',
-                            margin: 0,
-                        }}
-                    >
-                        Buenos días, Admin
-                    </h1>
-                    <p style={{ color: '#5f6b64', margin: '4px 0 0' }}>
-                        Resumen del día · lunes, 12/10/2026
-                    </p>
-                </div>
+            <div>
+                <h1 className="m-0 font-serif text-[26px] font-semibold text-text-heading">
+                    {greeting}
+                </h1>
+                <p className="mt-1 mb-0 text-text-secondary">
+                    Resumen del día · {date_label}
+                </p>
             </div>
 
-            {/* Stat cards */}
-            <div
-                style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))',
-                    gap: 12,
-                }}
-            >
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
                 <StatCard
                     label="Atenciones hoy"
-                    value="18"
+                    value={stats.attentions}
                     icon={Users}
-                    trend={{ value: 12, label: 'vs ayer' }}
-                />
-                <StatCard label="En espera" value="4" icon={Clock} />
-                <StatCard
-                    label="Facturado hoy"
-                    value="RD$34,500.00"
-                    icon={DollarSign}
-                    trend={{ value: 8, label: 'vs ayer' }}
+                    trend={trend(stats.attentions_trend)}
                 />
                 <StatCard
-                    label="Pendiente de cobro"
-                    value="RD$12,200.00"
-                    icon={Activity}
+                    label="En espera"
+                    value={stats.waiting}
+                    icon={Clock}
                 />
+                {stats.billed !== null && (
+                    <StatCard
+                        label="Facturado hoy"
+                        value={formatMoney(stats.billed)}
+                        icon={DollarSign}
+                        trend={trend(stats.billed_trend)}
+                    />
+                )}
+                {stats.pending !== null && (
+                    <StatCard
+                        label="Pendiente de cobro"
+                        value={formatMoney(stats.pending)}
+                        icon={Activity}
+                    />
+                )}
             </div>
 
-            {/* Cards row */}
-            <div
-                style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 16,
-                    alignItems: 'flex-start',
-                }}
-            >
-                {/* Últimas atenciones */}
-                <div
-                    style={{
-                        background: '#fff',
-                        border: '1px solid #e3e9e3',
-                        borderRadius: 14,
-                        flex: '1 1 420px',
-                        minWidth: 0,
-                        overflow: 'hidden',
-                    }}
+            <div className="flex flex-wrap items-start gap-4">
+                <section
+                    aria-label="Últimas atenciones del día"
+                    className={`${card} flex-[1_1_420px]`}
                 >
-                    <div
-                        style={{
-                            padding: '14px 20px',
-                            borderBottom: '1px solid #eef0ec',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                        }}
-                    >
-                        <span
-                            style={{
-                                fontFamily: 'Bitter,Georgia,serif',
-                                fontWeight: 600,
-                                fontSize: 16,
-                                color: '#1f2d22',
-                            }}
-                        >
+                    <div className={cardHead}>
+                        <span className={cardTitle}>
                             Últimas atenciones del día
                         </span>
                         {can('module.tablero.access') && (
-                            <Link
-                                href={tablero()}
-                                style={{
-                                    color: '#2E8B3E',
-                                    fontWeight: 500,
-                                    fontSize: 13,
-                                }}
-                            >
+                            <Link href={tablero()} className={cardLink}>
                                 Ver tablero →
                             </Link>
                         )}
                     </div>
-                    <div style={{ overflowX: 'auto' }}>
-                        <table
-                            style={{
-                                width: '100%',
-                                borderCollapse: 'collapse',
-                            }}
-                        >
-                            <thead>
-                                <tr>
-                                    <th style={thStyle}>No. atención</th>
-                                    <th style={thStyle}>Paciente</th>
-                                    <th style={thStyle}>Médico</th>
-                                    <th style={thStyle}>Hora</th>
-                                    <th style={thStyle}>Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {MOCK_ATENCIONES.map((a) => (
-                                    <tr
-                                        key={a.no}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <td
-                                            style={{
-                                                padding: '10px 12px',
-                                                borderBottom:
-                                                    '1px solid #eef0ec',
-                                                fontFamily:
-                                                    'ui-monospace,monospace',
-                                                fontSize: 13,
-                                                fontWeight: 600,
-                                                color: '#1f2d22',
-                                                whiteSpace: 'nowrap',
-                                            }}
-                                        >
-                                            {a.no}
-                                        </td>
-                                        <td
-                                            style={{
-                                                padding: '10px 12px',
-                                                borderBottom:
-                                                    '1px solid #eef0ec',
-                                            }}
-                                        >
-                                            <div style={{ fontWeight: 500 }}>
-                                                {a.paciente}
-                                            </div>
-                                            <div
-                                                style={{
-                                                    fontSize: 12,
-                                                    color: '#71717a',
-                                                }}
-                                            >
-                                                {a.edad} años · {a.motivo}
-                                            </div>
-                                        </td>
-                                        <td
-                                            style={{
-                                                padding: '10px 12px',
-                                                borderBottom:
-                                                    '1px solid #eef0ec',
-                                                fontSize: 13,
-                                                color: '#52525b',
-                                            }}
-                                        >
-                                            {a.medico}
-                                        </td>
-                                        <td
-                                            style={{
-                                                padding: '10px 12px',
-                                                borderBottom:
-                                                    '1px solid #eef0ec',
-                                                fontVariantNumeric:
-                                                    'tabular-nums',
-                                                fontSize: 13,
-                                            }}
-                                        >
-                                            {formatClockTime(a.hora)}
-                                        </td>
-                                        <td
-                                            style={{
-                                                padding: '10px 12px',
-                                                borderBottom:
-                                                    '1px solid #eef0ec',
-                                            }}
-                                        >
-                                            <StatusBadge state={a.estado} />
-                                        </td>
+                    {latest_attentions.length === 0 ? (
+                        <p className="m-0 px-5 py-8 text-center text-[13px] text-muted">
+                            Aún no hay atenciones hoy.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                                <thead>
+                                    <tr>
+                                        <th className={th}>Turno</th>
+                                        <th className={th}>Paciente</th>
+                                        <th className={th}>Médico</th>
+                                        <th className={th}>Llegada</th>
+                                        <th className={th}>Estado</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                                </thead>
+                                <tbody>
+                                    {latest_attentions.map((a) => (
+                                        <tr key={a.id}>
+                                            <td
+                                                className={`${td} font-mono text-[13px] font-semibold whitespace-nowrap text-text-heading`}
+                                            >
+                                                {a.label}
+                                            </td>
+                                            <td className={td}>
+                                                <div className="font-medium text-text-heading">
+                                                    {a.patient}
+                                                </div>
+                                                <div className="text-[12px] text-muted">
+                                                    {[ageLabel(a.age), a.reason]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                </div>
+                                            </td>
+                                            <td
+                                                className={`${td} text-[13px] text-text-secondary`}
+                                            >
+                                                {a.doctor}
+                                            </td>
+                                            <td
+                                                className={`${td} text-[13px] whitespace-nowrap tabular-nums`}
+                                            >
+                                                {a.time}
+                                            </td>
+                                            <td
+                                                className={`${td} whitespace-nowrap`}
+                                            >
+                                                <TurnBadge status={a.status} />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
 
-                {/* Citas próximas */}
-                <div
-                    style={{
-                        background: '#fff',
-                        border: '1px solid #e3e9e3',
-                        borderRadius: 14,
-                        flex: '1 1 320px',
-                        minWidth: 0,
-                        overflow: 'hidden',
-                    }}
-                >
-                    <div
-                        style={{
-                            padding: '14px 20px',
-                            borderBottom: '1px solid #eef0ec',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                        }}
+                {can('module.citas.access') && (
+                    <section
+                        aria-label="Citas de hoy"
+                        className={`${card} flex-[1_1_320px]`}
                     >
-                        <span
-                            style={{
-                                fontFamily: 'Bitter,Georgia,serif',
-                                fontWeight: 600,
-                                fontSize: 16,
-                                color: '#1f2d22',
-                            }}
-                        >
-                            Citas de hoy
-                        </span>
-                        {can('module.citas.access') && (
-                            <Link
-                                href={citas()}
-                                style={{
-                                    color: '#2E8B3E',
-                                    fontWeight: 500,
-                                    fontSize: 13,
-                                }}
-                            >
+                        <div className={cardHead}>
+                            <span className={cardTitle}>Citas de hoy</span>
+                            <Link href={citas()} className={cardLink}>
                                 Ver agenda →
                             </Link>
-                        )}
-                    </div>
-                    {MOCK_CITAS.map((c, i) => (
-                        <div
-                            key={i}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 12,
-                                padding: '12px 20px',
-                                borderBottom: '1px solid #f1f3ef',
-                            }}
-                        >
-                            <span
-                                style={{
-                                    minWidth: 48,
-                                    height: 28,
-                                    padding: '0 8px',
-                                    flexShrink: 0,
-                                    borderRadius: 8,
-                                    background: '#F3F7F2',
-                                    color: '#1f2d22',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontWeight: 600,
-                                    fontSize: 12.5,
-                                    fontVariantNumeric: 'tabular-nums',
-                                }}
-                            >
-                                {formatClockTime(c.hora)}
-                            </span>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                                <div
-                                    style={{
-                                        fontWeight: 500,
-                                        color: '#1f2d22',
-                                    }}
-                                >
-                                    {c.paciente}
-                                </div>
-                                <div
-                                    style={{ fontSize: 12.5, color: '#71717a' }}
-                                >
-                                    {c.medico} · {c.tipo}
-                                </div>
-                            </div>
-                            <span
-                                style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                    padding: '3px 10px',
-                                    borderRadius: 999,
-                                    fontSize: 12,
-                                    fontWeight: 500,
-                                    whiteSpace: 'nowrap',
-                                    background:
-                                        c.estado === 'Confirmada'
-                                            ? '#DBEAFE'
-                                            : '#FEF3C7',
-                                    color:
-                                        c.estado === 'Confirmada'
-                                            ? '#1E40AF'
-                                            : '#92400E',
-                                }}
-                            >
-                                {c.estado}
-                            </span>
                         </div>
-                    ))}
-                </div>
+                        {appointments.length === 0 ? (
+                            <p className="m-0 px-5 py-8 text-center text-[13px] text-muted">
+                                No hay citas para hoy.
+                            </p>
+                        ) : (
+                            appointments.map((c) => (
+                                <div
+                                    key={c.id}
+                                    className="flex items-center gap-3 border-b border-divider px-5 py-3 last:border-b-0"
+                                >
+                                    <span className="inline-flex h-7 min-w-[64px] flex-none items-center justify-center rounded-lg bg-app-bg px-2 text-[12.5px] font-semibold text-text-heading tabular-nums">
+                                        {c.time ?? 'Sin hora'}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-medium text-text-heading">
+                                            {c.patient}
+                                        </div>
+                                        <div className="text-[12.5px] text-muted">
+                                            {c.doctor} · {c.specialty}
+                                        </div>
+                                    </div>
+                                    <StatusBadge state={`cita-${c.status}`} />
+                                </div>
+                            ))
+                        )}
+                    </section>
+                )}
             </div>
 
-            {/* Quick actions */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div className="flex flex-wrap gap-2">
                 {[
                     {
                         label: 'Nueva atención',
@@ -443,20 +271,7 @@ export default function InicioIndex() {
                         <Link
                             key={a.href}
                             href={a.href}
-                            style={{
-                                whiteSpace: 'nowrap',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                height: 36,
-                                padding: '0 14px',
-                                borderRadius: 10,
-                                border: '1px solid #dfe7df',
-                                background: '#F6F9F5',
-                                fontWeight: 500,
-                                color: '#333',
-                                textDecoration: 'none',
-                                fontSize: 14,
-                            }}
+                            className="inline-flex h-9 items-center rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] text-[14px] font-medium whitespace-nowrap text-text-body hover:bg-accent-bg"
                         >
                             {a.label}
                         </Link>

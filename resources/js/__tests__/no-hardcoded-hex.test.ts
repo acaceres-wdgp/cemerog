@@ -38,6 +38,7 @@ const CLEAN_PAGES = [
     'consulta/',
     'facturas/',
     'portal/',
+    'inicio/',
 ];
 
 // Matches a 3- or 6-digit hex color, e.g. #2E8B3E or #333
