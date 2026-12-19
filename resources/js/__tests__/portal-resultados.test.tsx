@@ -291,6 +291,77 @@ describe('viewer', () => {
         ).toHaveAttribute('href', '/resultados/estudio/lab-1/pdf');
     });
 
+    it('on a phone the reference goes under each result, without sliding the table', () => {
+        const study: PortalStudyDetail = {
+            ...base,
+            key: 'lab-1',
+            kind: 'lab',
+            name: 'Glucosa en ayunas',
+            verification: 'L-0019-24',
+            rows: [
+                {
+                    test: 'Glucosa en ayunas',
+                    value: '112',
+                    unit: 'mg/dL',
+                    reference: '70 – 100',
+                    flag: 'A',
+                },
+            ],
+        };
+        render(
+            <PortalEstudio patient={patient} study={study} clinic={clinic} />,
+        );
+
+        const row = screen
+            .getByText('Glucosa en ayunas', {
+                selector: 'td *, td',
+            })
+            .closest('tr')!;
+        const below = within(row).getByText('Ref. 70 – 100 mg/dL');
+        expect(below).toHaveClass('sm:hidden');
+        expect(
+            screen.getByRole('columnheader', { name: 'Valores de referencia' }),
+        ).toHaveClass('hidden', 'sm:table-cell');
+        expect(row.closest('table')).not.toHaveClass('min-w-[520px]');
+    });
+
+    it('the title and its subtitle line up to the left on a phone', () => {
+        const study: PortalStudyDetail = {
+            ...base,
+            key: 'lab-1',
+            kind: 'lab',
+            name: 'Glucosa en ayunas',
+            verification: 'L-0019-24',
+            rows: [],
+        };
+        render(
+            <PortalEstudio patient={patient} study={study} clinic={clinic} />,
+        );
+
+        const title = screen.getByText('Glucosa en ayunas').parentElement!;
+        expect(title).toHaveClass('text-left', 'sm:text-right');
+    });
+
+    it('the legend explains A, B and *', () => {
+        const study: PortalStudyDetail = {
+            ...base,
+            key: 'lab-1',
+            kind: 'lab',
+            name: 'Examen de orina',
+            verification: 'L-0012-1',
+            rows: [],
+        };
+        render(
+            <PortalEstudio patient={patient} study={study} clinic={clinic} />,
+        );
+
+        expect(
+            screen.getByText(/están fuera del rango de referencia/).textContent,
+        ).toBe(
+            'Los valores marcados con A (alto) o B (bajo) están fuera del rango de referencia, y con * no coinciden con el valor esperado.',
+        );
+    });
+
     it('imaging: the images to download, findings and impression', () => {
         const study: PortalStudyDetail = {
             ...base,

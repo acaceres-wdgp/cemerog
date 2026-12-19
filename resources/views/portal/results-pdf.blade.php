@@ -15,6 +15,7 @@
     .clinic { font-size: 15px; font-weight: bold; }
     .muted { color: #52605a; }
     .right { text-align: right; }
+    .nowrap { white-space: nowrap; }
     .data { width: 100%; margin-bottom: 12px; font-size: 11px; }
     .data td { padding: 2px 8px 2px 0; }
     table.results { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
@@ -39,7 +40,7 @@
             </td>
             <td class="right">
                 <div><b>{{ $study['name'] }}</b></div>
-                <div class="muted">Atención del {{ $patient['service_date'] }}@if ($patient['invoice']) · Factura {{ $patient['invoice'] }}@endif</div>
+                <div class="muted">Atención del {{ $patient['service_date'] }}@if ($patient['invoice']) · <span class="nowrap">Factura {{ $patient['invoice'] }}</span>@endif</div>
             </td>
         </tr>
     </table>
@@ -69,7 +70,7 @@
             @endforeach
             </tbody>
         </table>
-        <div class="muted">Los valores marcados con <span class="flag">A</span> (alto) o <span class="flag">B</span> (bajo) están fuera del rango de referencia.</div>
+        <div class="muted">Los valores marcados con <span class="flag">A</span> (alto) o <span class="flag">B</span> (bajo) están fuera del rango de referencia, y con <span class="flag">*</span> no coinciden con el valor esperado.</div>
     @else
         @if (count($study['embedded']) > 0)
             <div class="images">
