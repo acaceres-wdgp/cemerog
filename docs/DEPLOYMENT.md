@@ -123,6 +123,17 @@ Usar cada vez que se agreguen permisos o roles nuevos (e.g., nuevo módulo).
 - Limpia la caché de Spatie Permission al terminar.
 - Requiere `--force` implícito (no pide confirmación en producción).
 
+## Comando `cemerog:import-inventory` (una sola vez)
+
+Carga en Almacén el inventario del sistema anterior (`database/data/inventario-inicial.csv`, 418 productos, ver ADR-033). Desde la pestaña **Commands** del sitio en Forge:
+
+1. `php8.4 artisan cemerog:import-inventory --dry-run` – muestra cuántos productos crearía y la lista para revisar, sin guardar nada.
+2. `php8.4 artisan cemerog:import-inventory` – los crea.
+
+- Es idempotente: si un producto con el mismo nombre ya existe, lo salta.
+- Si una fila del archivo es inválida no carga nada.
+- La existencia inicial queda como ajuste «conteo» a nombre del primer administrador (o `--user=<usuario>`).
+
 ---
 
 ## Checklist primer despliegue

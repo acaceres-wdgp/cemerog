@@ -630,3 +630,15 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - `GET /facturas/exportar` usa los mismos filtros que la pantalla, incluido el nuevo periodo «Rango» (`desde`/`hasta`). Las columnas son factura, fecha (como fecha de Excel), paciente, tipo, estado y monto en pesos (número con dos decimales; en la base sigue en centavos). Las filas van de la más antigua a la más reciente.
 
 **Consecuencias:** al desplegar hay que correr `composer install` (ya está en el script de `DEPLOYMENT.md`).
+
+## ADR-033: Cargar el inventario del sistema anterior con un comando
+
+**Contexto:** la clínica entregó su inventario del sistema anterior como un reporte de JasperReports (`INVENTARIO.jrprint`: producto, precio, cantidad disponible y costo). Tiene datos que corregir (costos en 0, precios por debajo del costo, una existencia negativa, cantidades dudosas), y la clínica prefiere corregirlos en producción desde Almacén.
+
+**Decisión:**
+
+- El reporte se convirtió una sola vez, fuera de la app, a `database/data/inventario-inicial.csv` (`nombre,tipo,precio,cantidad,costo`, en pesos). El reporte no distingue medicamento de insumo: `tipo` sale de palabras clave del nombre (jeringa, aguja, guante, gasa…) y lo demás es medicamento (293 medicamentos, 125 insumos). Se corrige en Almacén.
+- `cemerog:import-inventory` crea cada producto con su código (MED-/INS-), precio y costo en centavos (costo 0 → sin costo), existencia tal cual (incluso negativa) y mínimo 0. La existencia inicial queda como ajuste «conteo» con la nota «Inventario inicial importado del sistema anterior».
+- Salta los nombres que ya existen (sin distinguir mayúsculas ni espacios), corre en una transacción y lista lo que hay que revisar: precio 0, precio menor que el costo, sin costo y existencia negativa.
+
+**Consecuencias:** se corre una vez en producción (ver `DEPLOYMENT.md`). No se añadieron dependencias.
