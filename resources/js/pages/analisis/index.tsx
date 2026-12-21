@@ -14,6 +14,9 @@ const th =
 const td = 'border-b border-divider p-3 align-middle';
 
 /** Administración › Catálogo de análisis */
+/** More categories than this show as a list instead of tabs */
+const MAX_TABS = 6;
+
 export default function AnalisisIndex({
     tests = [],
     categories = [],
@@ -38,6 +41,15 @@ export default function AnalisisIndex({
             );
     }, [tests, category, query]);
 
+    const segments = [
+        { value: 'todas', label: 'Todas', count: tests.length },
+        ...categories.map((c) => ({
+            value: c,
+            label: c,
+            count: tests.filter((t) => t.category === c).length,
+        })),
+    ];
+
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -52,23 +64,27 @@ export default function AnalisisIndex({
                             className="w-full border-0 bg-transparent outline-none"
                         />
                     </label>
-                    <SegmentedControl
-                        segments={[
-                            {
-                                value: 'todas',
-                                label: 'Todas',
-                                count: tests.length,
-                            },
-                            ...categories.map((c) => ({
-                                value: c,
-                                label: c,
-                                count: tests.filter((t) => t.category === c)
-                                    .length,
-                            })),
-                        ]}
-                        value={category}
-                        onChange={setCategory}
-                    />
+                    {categories.length <= MAX_TABS ? (
+                        <SegmentedControl
+                            segments={segments}
+                            value={category}
+                            onChange={setCategory}
+                        />
+                    ) : (
+                        // Many categories do not fit as tabs
+                        <select
+                            aria-label="Categoría"
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value)}
+                            className="h-10 cursor-pointer rounded-[10px] border border-input-border bg-white px-3 outline-none focus:border-primary"
+                        >
+                            {segments.map((s) => (
+                                <option key={s.value} value={s.value}>
+                                    {s.label} ({s.count})
+                                </option>
+                            ))}
+                        </select>
+                    )}
                 </div>
                 <div className="flex gap-2">
                     <button

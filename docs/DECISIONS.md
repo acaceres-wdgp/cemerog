@@ -642,3 +642,17 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - Salta los nombres que ya existen (sin distinguir mayúsculas ni espacios), corre en una transacción y lista lo que hay que revisar: precio 0, precio menor que el costo, sin costo y existencia negativa.
 
 **Consecuencias:** se corre una vez en producción (ver `DEPLOYMENT.md`). No se añadieron dependencias.
+
+## ADR-034: Rangos de referencia por sexo y catálogo inicial de laboratorio
+
+**Contexto:** la clínica entregó la lista de análisis que hace, por categoría, para no cargarla a mano. Varios valores de referencia cambian entre hombres y mujeres (hemoglobina, creatinina, ferritina, hormonas…), y cada parámetro solo tenía un rango.
+
+**Decisión:**
+
+- `lab_test_parameters` tiene `female_min`/`female_max`. Si están, `min`/`max` son los de hombres. La toma de muestra guarda la referencia del sexo del paciente, la marca de fuera de rango y el portal usan ese rango, y sin paciente se muestran los dos («H: 13.5 – 17.5 · M: 12 – 15.5 g/dL»).
+- «Máximo ≥ mínimo» se compara solo cuando están los dos: la regla `gte` rechazaba un parámetro con solo máximo («Hasta 200»).
+- `database/data/laboratorio-inicial.json` tiene 129 análisis con sus parámetros, unidades, valores de referencia para adultos y preparación. Los valores son los de referencia más usados (MedlinePlus, Mayo Clinic Laboratories, insertos de los fabricantes), recopilados sin consulta en línea: dependen del equipo y los reactivos, y **el bioanalista de la clínica debe validarlos**. En FSH, LH, estradiol y estrógenos el rango de mujeres es el de la fase folicular; en progesterona, el de la fase lútea.
+- Los análisis repetidos en la lista de la clínica se cargaron una vez, en la primera categoría donde aparecen (p. ej. Hierro y B12 en Pruebas Especiales, no en Hematología; los anticuerpos de hepatitis A, toxoplasma, rubéola y dengue en Pruebas Especiales, no en Pruebas Virales).
+- `cemerog:import-lab-catalog` los carga sin precio, salta lo que ya existe y crea las categorías que falten.
+
+**Consecuencias:** se corre una vez en producción (ver `DEPLOYMENT.md`). Con más de 6 categorías, el catálogo filtra con una lista en vez de pestañas.
