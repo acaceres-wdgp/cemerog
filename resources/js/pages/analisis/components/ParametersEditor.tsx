@@ -9,6 +9,10 @@ export type ParameterDraft = {
     unit: string;
     min: string;
     max: string;
+    /** A different range for women (female_min/female_max) */
+    by_sex: boolean;
+    female_min: string;
+    female_max: string;
     normal_text: string;
 };
 
@@ -20,6 +24,9 @@ export const emptyParameter = (): ParameterDraft => ({
     unit: '',
     min: '',
     max: '',
+    by_sex: false,
+    female_min: '',
+    female_max: '',
     normal_text: '',
 });
 
@@ -95,7 +102,7 @@ export default function ParametersEditor({
                         <div className="grid grid-cols-3 gap-1">
                             <input
                                 aria-label={`Mínimo del parámetro ${i + 1}`}
-                                placeholder="Mín."
+                                placeholder={p.by_sex ? 'Mín. H' : 'Mín.'}
                                 inputMode="decimal"
                                 value={p.min}
                                 onChange={(e) =>
@@ -105,7 +112,7 @@ export default function ParametersEditor({
                             />
                             <input
                                 aria-label={`Máximo del parámetro ${i + 1}`}
-                                placeholder="Máx."
+                                placeholder={p.by_sex ? 'Máx. H' : 'Máx.'}
                                 inputMode="decimal"
                                 value={p.max}
                                 onChange={(e) =>
@@ -127,6 +134,58 @@ export default function ParametersEditor({
                                     {errors[`parameters.${i}.max`]}
                                 </span>
                             )}
+                            {p.by_sex && (
+                                <>
+                                    <input
+                                        aria-label={`Mínimo para mujeres del parámetro ${i + 1}`}
+                                        placeholder="Mín. M"
+                                        inputMode="decimal"
+                                        value={p.female_min}
+                                        onChange={(e) =>
+                                            set(p.key, {
+                                                female_min: e.target.value,
+                                            })
+                                        }
+                                        className={input}
+                                    />
+                                    <input
+                                        aria-label={`Máximo para mujeres del parámetro ${i + 1}`}
+                                        placeholder="Máx. M"
+                                        inputMode="decimal"
+                                        value={p.female_max}
+                                        onChange={(e) =>
+                                            set(p.key, {
+                                                female_max: e.target.value,
+                                            })
+                                        }
+                                        className={input}
+                                    />
+                                    <span className="self-center text-xs text-muted">
+                                        Mujeres
+                                    </span>
+                                    {errors[`parameters.${i}.female_max`] && (
+                                        <span className="col-span-3 text-xs text-error">
+                                            {
+                                                errors[
+                                                    `parameters.${i}.female_max`
+                                                ]
+                                            }
+                                        </span>
+                                    )}
+                                </>
+                            )}
+                            <label className="col-span-3 inline-flex cursor-pointer items-center gap-1.5 text-xs text-text-secondary">
+                                <input
+                                    type="checkbox"
+                                    aria-label={`Rango distinto para mujeres en el parámetro ${i + 1}`}
+                                    checked={p.by_sex}
+                                    onChange={(e) =>
+                                        set(p.key, { by_sex: e.target.checked })
+                                    }
+                                    className="accent-primary"
+                                />
+                                Rango distinto para mujeres
+                            </label>
                         </div>
                     ) : (
                         <input

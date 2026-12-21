@@ -174,4 +174,73 @@ describe('Catálogo de análisis', () => {
             expect.anything(),
         );
     });
+
+    it('a numeric parameter can have a different range for women', () => {
+        render(<AnalisisIndex tests={tests} categories={categories} />);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Editar Glucosa en ayunas' }),
+        );
+        const dialog = screen.getByRole('dialog');
+        expect(
+            within(dialog).queryByLabelText(
+                'Mínimo para mujeres del parámetro 1',
+            ),
+        ).toBeNull();
+        fireEvent.click(
+            within(dialog).getByLabelText(
+                'Rango distinto para mujeres en el parámetro 1',
+            ),
+        );
+        fireEvent.change(
+            within(dialog).getByLabelText(
+                'Mínimo para mujeres del parámetro 1',
+            ),
+            { target: { value: '65' } },
+        );
+        fireEvent.change(
+            within(dialog).getByLabelText(
+                'Máximo para mujeres del parámetro 1',
+            ),
+            { target: { value: '95' } },
+        );
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Guardar' }),
+        );
+
+        expect(mockPut).toHaveBeenCalledWith(
+            '/admin/analisis/1',
+            expect.objectContaining({
+                parameters: [
+                    expect.objectContaining({
+                        min: 70,
+                        max: 100,
+                        female_min: 65,
+                        female_max: 95,
+                    }),
+                ],
+            }),
+            expect.anything(),
+        );
+    });
+
+    it('opens an analysis with a range for women already showing it', () => {
+        const withWomen: LabTestRow = {
+            ...tests[0],
+            parameters: [
+                { ...tests[0].parameters[0], female_min: 60, female_max: 90 },
+            ],
+        };
+        render(<AnalisisIndex tests={[withWomen]} categories={categories} />);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Editar Glucosa en ayunas' }),
+        );
+        const dialog = screen.getByRole('dialog');
+        expect(
+            within(dialog).getByLabelText(
+                'Máximo para mujeres del parámetro 1',
+            ),
+        ).toHaveValue('90');
+    });
 });

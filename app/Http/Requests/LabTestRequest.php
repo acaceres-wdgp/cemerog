@@ -33,6 +33,8 @@ class LabTestRequest extends FormRequest
             'parameters.*.unit' => ['nullable', 'string', 'max:30'],
             'parameters.*.min' => ['nullable', 'numeric'],
             'parameters.*.max' => ['nullable', 'numeric', 'gte:parameters.*.min'],
+            'parameters.*.female_min' => ['nullable', 'numeric'],
+            'parameters.*.female_max' => ['nullable', 'numeric', 'gte:parameters.*.female_min'],
             'parameters.*.normal_text' => ['nullable', 'string', 'max:60'],
         ];
     }
@@ -45,6 +47,7 @@ class LabTestRequest extends FormRequest
             'parameters.required' => 'Agrega al menos un parámetro.',
             'parameters.*.name.required' => 'Cada parámetro necesita un nombre.',
             'parameters.*.max.gte' => 'El máximo no puede ser menor que el mínimo.',
+            'parameters.*.female_max.gte' => 'El máximo para mujeres no puede ser menor que su mínimo.',
         ];
     }
 }

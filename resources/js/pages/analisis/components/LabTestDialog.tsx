@@ -39,6 +39,9 @@ export default function LabTestDialog({
                   unit: p.unit ?? '',
                   min: p.min !== null ? String(p.min) : '',
                   max: p.max !== null ? String(p.max) : '',
+                  by_sex: p.female_min != null || p.female_max != null,
+                  female_min: p.female_min != null ? String(p.female_min) : '',
+                  female_max: p.female_max != null ? String(p.female_max) : '',
                   normal_text: p.normal_text ?? '',
               }))
             : [emptyParameter()],
@@ -75,6 +78,12 @@ export default function LabTestDialog({
                           unit: p.unit.trim() || null,
                           min: num(p.min),
                           max: num(p.max),
+                          ...(p.by_sex
+                              ? {
+                                    female_min: num(p.female_min),
+                                    female_max: num(p.female_max),
+                                }
+                              : {}),
                       },
             ),
         };

@@ -34,7 +34,7 @@ class PortalStudies
     /** @return Collection<int, LabOrderItem> */
     public function labItems(): Collection
     {
-        return LabOrderItem::with(['order.validator', 'order.doctor', 'results.parameter'])
+        return LabOrderItem::with(['order.validator', 'order.doctor', 'order.patient', 'results.parameter'])
             ->whereIn('account_charge_id', $this->chargeIds())
             ->whereHas('order', fn ($q) => $q->where('status', '!=', 'cancelada'))
             ->orderBy('id')
@@ -134,7 +134,7 @@ class PortalStudies
                 'validated_by' => $order->validator?->name,
                 'validated_at' => self::when($order->validated_at, ' '),
                 'verification' => "{$order->number}-{$study->id}",
-                'rows' => $study->results->map(fn (LabResult $r): array => self::labRow($r))->values()->all(),
+                'rows' => $study->results->map(fn (LabResult $r): array => self::labRow($r, $order->patient->sex))->values()->all(),
             ];
         }
 
@@ -170,17 +170,18 @@ class PortalStudies
      *
      * @return array{test: string, value: string, unit: string, reference: string, flag: string}
      */
-    private static function labRow(LabResult $result): array
+    private static function labRow(LabResult $result, ?string $sex): array
     {
         $parameter = $result->lab_test_parameter_id !== null ? $result->parameter : null;
+        [$min, $max] = $parameter?->bounds($sex) ?? [null, null];
         $value = (string) $result->value;
         $flag = '';
         if ($result->out_of_range) {
             $number = (float) str_replace(',', '.', $value);
             $flag = match (true) {
                 $parameter === null || $parameter->result_type === 'texto' => '*',
-                $parameter->max !== null && $number > (float) $parameter->max => 'A',
-                $parameter->min !== null && $number < (float) $parameter->min => 'B',
+                $max !== null && $number > (float) $max => 'A',
+                $min !== null && $number < (float) $min => 'B',
                 default => '*',
             };
         }
@@ -189,15 +190,15 @@ class PortalStudies
             'test' => $result->name,
             'value' => $value,
             'unit' => (string) $parameter?->unit,
-            'reference' => $parameter !== null ? self::range($parameter) : $result->reference,
+            'reference' => $parameter !== null ? self::range($parameter, $sex) : $result->reference,
             'flag' => $flag,
         ];
     }
 
     /** «4.5 – 11», «Hasta 5», «Claro»: the range without the unit */
-    private static function range(LabTestParameter $parameter): string
+    private static function range(LabTestParameter $parameter, ?string $sex): string
     {
-        $text = $parameter->referenceText();
+        $text = $parameter->referenceText($sex);
         $unit = (string) $parameter->unit;
 
         return $unit !== '' && str_ends_with($text, ' '.$unit) ? substr($text, 0, -strlen(' '.$unit)) : $text;
