@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Modules;
 
 use App\Actions\Caja\CashShiftSummary;
 use App\Actions\Gastos\RecordExpense;
+use App\Actions\Gastos\UpdateExpense;
+use App\Actions\Gastos\VoidExpense;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExpenseRequest;
 use App\Models\CashShift;
@@ -49,6 +51,12 @@ class ExpenseController extends Controller
                 'note' => $e->note,
                 'created_by' => $e->creator->name,
                 'voided' => $e->voided_at !== null,
+                'void_reason' => $e->void_reason,
+                'category_id' => $e->expense_category_id,
+                'supplier_id' => $e->supplier_id,
+                'can_edit' => $e->voided_at === null && $e->canBeEditedBy($user),
+                'can_void' => $e->voided_at === null && $canManage,
+                'amount_editable' => $e->amountEditableBy($user),
             ])->values()->all(),
             'totals' => [
                 'total' => (int) $counted->sum('amount'),
@@ -77,6 +85,31 @@ class ExpenseController extends Controller
         $expense = $action->handle($user, $request->validated());
 
         Toast::success('Gasto de '.Money::format($expense->amount).' registrado.');
+
+        return back();
+    }
+
+    public function update(ExpenseRequest $request, Expense $expense, UpdateExpense $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($expense->canBeEditedBy($user), 403);
+        $action->handle($expense, $user, $request->validated());
+
+        Toast::success('Gasto actualizado.');
+
+        return back();
+    }
+
+    public function void(Request $request, Expense $expense, VoidExpense $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $request->merge(['reason' => trim((string) $request->input('reason'))]);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']], ['reason.required' => 'Escribe por qué se anula.']);
+        $action->handle($expense, $user, $data['reason']);
+
+        Toast::success('Gasto anulado.');
 
         return back();
     }

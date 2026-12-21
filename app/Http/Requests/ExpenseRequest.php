@@ -25,6 +25,21 @@ class ExpenseRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        if ($this->isMethod('put')) {
+            // An edit keeps the payment method (void it and record it again)
+            return [
+                'spent_on' => ['nullable', 'date', 'before_or_equal:today'],
+                'amount' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+                ...collect($this->common())->except(['spent_on', 'amount', 'payment_method'])->all(),
+            ];
+        }
+
+        return $this->common();
+    }
+
+    /** @return array<string, mixed> */
+    private function common(): array
+    {
         return [
             // Cash leaves the register now: RecordExpense dates it today
             'spent_on' => ['required_unless:payment_method,efectivo', 'nullable', 'date', 'before_or_equal:today'],

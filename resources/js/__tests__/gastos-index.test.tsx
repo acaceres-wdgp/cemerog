@@ -16,6 +16,19 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
 import GastosIndex from '@/pages/gastos/index';
 import type { GastosProps } from '@/pages/gastos/types';
 
+const extra = (
+    category: number,
+    supplier: number | null,
+    editable: boolean,
+) => ({
+    category_id: category,
+    supplier_id: supplier,
+    void_reason: null,
+    can_edit: true,
+    can_void: true,
+    amount_editable: editable,
+});
+
 const base: GastosProps = {
     expenses: [
         {
@@ -30,6 +43,7 @@ const base: GastosProps = {
             note: null,
             created_by: 'Ana Admin',
             voided: false,
+            ...extra(3, 9, true),
         },
         {
             id: 2,
@@ -43,6 +57,7 @@ const base: GastosProps = {
             note: null,
             created_by: 'Kenia Marte',
             voided: false,
+            ...extra(5, null, false),
         },
     ],
     totals: {
