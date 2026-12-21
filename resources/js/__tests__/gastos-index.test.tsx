@@ -70,6 +70,7 @@ const base: GastosProps = {
             tarjeta: 0,
         },
     },
+    summary: { months: [], rows: [], by_month: {}, total: 0 },
     filters: {
         desde: '2026-12-01',
         hasta: '2026-12-21',

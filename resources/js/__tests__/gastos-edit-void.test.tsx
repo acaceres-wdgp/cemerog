@@ -44,6 +44,7 @@ const props = (expenses: ExpenseRow[], canManage = true): GastosProps => ({
         count: 0,
         by_method: { efectivo: 0, transferencia: 0, cheque: 0, tarjeta: 0 },
     },
+    summary: { months: [], rows: [], by_month: {}, total: 0 },
     filters: {
         desde: '2026-12-01',
         hasta: '2026-12-21',

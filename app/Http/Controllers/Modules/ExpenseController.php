@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Modules;
 
 use App\Actions\Caja\CashShiftSummary;
+use App\Actions\Gastos\ExpenseSummary;
 use App\Actions\Gastos\RecordExpense;
 use App\Actions\Gastos\UpdateExpense;
 use App\Actions\Gastos\VoidExpense;
@@ -16,17 +17,23 @@ use App\Models\User;
 use App\Support\Money;
 use App\Support\Toast;
 use Carbon\CarbonInterface;
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Caja › Gastos */
 class ExpenseController extends Controller
 {
-    public function index(Request $request, CashShiftSummary $summary): Response
+    public function index(Request $request, CashShiftSummary $summary, ExpenseSummary $report): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -64,6 +71,7 @@ class ExpenseController extends Controller
                 'by_method' => collect(array_keys(Expense::METHODS))
                     ->mapWithKeys(fn (string $m) => [$m => (int) $counted->where('payment_method', $m)->sum('amount')])->all(),
             ],
+            'summary' => $report->handle($expenses, $filters['desde'], $filters['hasta']),
             'filters' => $filters,
             'categories' => ExpenseCategory::orderBy('position')->get(['id', 'name'])->all(),
             'category_items' => $canManage ? self::categoryItems() : [],
@@ -87,6 +95,53 @@ class ExpenseController extends Controller
         Toast::success('Gasto de '.Money::format($expense->amount).' registrado.');
 
         return back();
+    }
+
+    /** The period, with the filters of the screen: the expenses and the summary by category */
+    public function export(Request $request, ExpenseSummary $report): StreamedResponse
+    {
+        $filters = $this->filters($request);
+        $expenses = $this->query($filters)->with(['category', 'supplier', 'creator'])
+            ->orderBy('spent_on')->orderBy('id')->get();
+        $summary = $report->handle($expenses, $filters['desde'], $filters['hasta']);
+
+        return response()->streamDownload(function () use ($expenses, $summary): void {
+            $writer = new Writer;
+            $writer->openToFile('php://output');
+            $bold = (new Style)->withFontBold(true);
+            $date = (new Style)->withFormat('dd/mm/yyyy');
+            $money = (new Style)->withFormat('#,##0.00');
+
+            $writer->getCurrentSheet()->setName('Gastos');
+            $writer->addRow(Row::fromValuesWithStyle(['Fecha', 'Categoría', 'Descripción', 'Pagado a', 'Referencia', 'Forma de pago', 'Monto (RD$)', 'Registró', 'Estado'], $bold));
+            foreach ($expenses as $e) {
+                $writer->addRow(new Row([
+                    Cell::fromValue(new DateTimeImmutable($e->spent_on->toDateString()), $date),
+                    Cell::fromValue($e->category->name),
+                    Cell::fromValue($e->description),
+                    Cell::fromValue($e->payeeName() ?? ''),
+                    Cell::fromValue($e->reference ?? ''),
+                    Cell::fromValue(Expense::METHODS[$e->payment_method] ?? $e->payment_method),
+                    Cell::fromValue($e->amount / 100, $money),
+                    Cell::fromValue($e->creator->name),
+                    Cell::fromValue($e->voided_at !== null ? "Anulado: {$e->void_reason}" : ''),
+                ]));
+            }
+
+            $writer->addNewSheetAndMakeItCurrent()->setName('Por categoría');
+            $writer->addRow(Row::fromValuesWithStyle(['Categoría', ...array_map(ExpenseSummary::monthLabel(...), $summary['months']), 'Total (RD$)'], $bold));
+            $line = fn (string $label, array $byMonth, int $total, ?Style $style = null): Row => new Row([
+                Cell::fromValue($label, $style),
+                ...array_map(fn (int $v): Cell => Cell::fromValue($v / 100, $money), array_values($byMonth)),
+                Cell::fromValue($total / 100, $money),
+            ]);
+            foreach ($summary['rows'] as $row) {
+                $writer->addRow($line($row['category'], $row['by_month'], $row['total']));
+            }
+            $writer->addRow($line('Total', $summary['by_month'], $summary['total'], $bold));
+
+            $writer->close();
+        }, "gastos_{$filters['desde']}_a_{$filters['hasta']}.xlsx", ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function update(ExpenseRequest $request, Expense $expense, UpdateExpense $action): RedirectResponse
