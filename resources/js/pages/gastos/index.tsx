@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { format } from 'date-fns';
-import { Search } from 'lucide-react';
+import { Plus, Search, Tags } from 'lucide-react';
+import CategoriesDialog from '@/components/catalog/CategoriesDialog';
 import { parseDateOnly } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import * as cats from '@/routes/gastos/categorias';
+import ExpenseDialog from './components/ExpenseDialog';
 import type { ExpenseFilters, GastosProps, PaymentMethod } from './types';
 
 const control =
@@ -27,9 +30,18 @@ export default function GastosIndex({
     totals,
     filters,
     categories,
+    category_items,
+    suppliers,
     methods,
+    can_manage,
+    cash,
+    today,
 }: GastosProps) {
+    const [adding, setAdding] = useState(false);
+    const [managing, setManaging] = useState(false);
     const [search, setSearch] = useState(filters.q);
+    // Caja pays cash from its own open shift
+    const canAdd = can_manage || cash !== null;
 
     const visit = (next: Partial<ExpenseFilters>) =>
         router.get(
@@ -129,7 +141,35 @@ export default function GastosIndex({
                         </option>
                     ))}
                 </select>
+                <div className="ml-auto flex gap-2">
+                    {can_manage && (
+                        <button
+                            type="button"
+                            onClick={() => setManaging(true)}
+                            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] font-medium text-text-body hover:bg-accent-bg"
+                        >
+                            <Tags className="h-4 w-4" />
+                            Categorías
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        disabled={!canAdd}
+                        onClick={() => setAdding(true)}
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] bg-primary px-[14px] font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-primary-disabled"
+                    >
+                        <Plus className="h-4 w-4" />
+                        Nuevo gasto
+                    </button>
+                </div>
             </div>
+
+            {!canAdd && (
+                <p className="m-0 rounded-[10px] border border-card-border bg-white px-4 py-3 text-[13px] text-text-secondary">
+                    Abre tu turno de caja en Facturación para registrar gastos
+                    pagados con efectivo.
+                </p>
+            )}
 
             <div className="flex flex-wrap gap-3">
                 <div className="min-w-[200px] rounded-[12px] border border-card-border bg-white px-4 py-3">
@@ -233,6 +273,40 @@ export default function GastosIndex({
                     </tbody>
                 </table>
             </div>
+
+            {adding && (
+                <ExpenseDialog
+                    open={adding}
+                    onOpenChange={setAdding}
+                    categories={categories}
+                    suppliers={suppliers}
+                    methods={methods}
+                    canManage={can_manage}
+                    cash={cash}
+                    today={today}
+                />
+            )}
+            {can_manage && (
+                <CategoriesDialog
+                    open={managing}
+                    onOpenChange={setManaging}
+                    title="Categorías de gastos"
+                    description="Ordenan los gastos y sus reportes. Al renombrar una, sus gastos la siguen."
+                    placeholder="Ej.: Seguridad"
+                    items={category_items}
+                    noun={{
+                        one: 'gasto',
+                        many: 'gastos',
+                        inUse: 'Tiene gastos: no se puede eliminar',
+                    }}
+                    routes={{
+                        store: cats.store.url(),
+                        update: (id) => cats.update.url(id),
+                        move: (id) => cats.move.url(id),
+                        destroy: (id) => cats.destroy.url(id),
+                    }}
+                />
+            )}
         </div>
     );
 }
