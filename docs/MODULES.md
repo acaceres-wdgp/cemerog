@@ -21,6 +21,7 @@
 | cxc           | /cuentas-por-cobrar      | cxc/index           | admin, caja, secretaria                                  | Terminado              | 13          |
 | portal        | /resultados              | portal/acceso       | Público (pacientes: solo el código)                      | Terminado              | —           |
 | cuadre        | /cuadre-de-caja          | cuadre/index        | admin, caja, secretaria                                  | Terminado              | 14          |
+| gastos        | /gastos                  | gastos/index        | admin, caja, secretaria                                  | En progreso            | —           |
 | almacen       | /almacen                 | almacen/index       | admin, almacen                                           | Terminado (fase 1)     | 15          |
 | entrada       | /entrada-mercancia       | entrada/index       | admin, almacen                                           | Terminado (fase 1)     | 16          |
 | admin         | /admin/usuarios          | admin/index         | admin                                                    | Esqueleto              | 17          |
@@ -62,16 +63,16 @@ El ítem "Pacientes" en el sidebar usa `activeFor: ['/registro']` para manteners
 
 ## Roles
 
-| Rol           | Descripción               | Módulos                                                                                                                                                                                                      |
-| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| administrador | Acceso administrativo     | inicio, tablero, pacientes, registro, citas, emergencia, internamiento, cirugia, lab, img, impresos, caja, cxc, cuadre, almacen, entrada, admin, doctores, analisis, imgcat, habs, tema, caja.cerrar-cuentas |
-| medico        | Atención médica completa  | inicio, tablero, pacientes, citas, consulta, emergencia, internamiento, cirugia, lab, img, impresos                                                                                                          |
-| enfermeria    | Atención clínica de apoyo | tablero, emergencia, internamiento, cirugia, impresos                                                                                                                                                        |
-| secretaria    | Recepción y agendamiento  | inicio, tablero, pacientes, registro, citas, impresos, caja, cxc, cuadre                                                                                                                                     |
-| bioanalista   | Laboratorio               | lab, impresos                                                                                                                                                                                                |
-| imagenes      | Estudios de imagen        | img                                                                                                                                                                                                          |
-| caja          | Facturación y cobros      | inicio, tablero, caja, cxc, cuadre, impresos                                                                                                                                                                 |
-| almacen       | Inventario                | almacen, entrada                                                                                                                                                                                             |
+| Rol           | Descripción               | Módulos                                                                                                                                                                                                                                  |
+| ------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| administrador | Acceso administrativo     | inicio, tablero, pacientes, registro, citas, emergencia, internamiento, cirugia, lab, img, impresos, caja, cxc, cuadre, gastos, almacen, entrada, admin, doctores, analisis, imgcat, habs, tema, caja.cerrar-cuentas, gastos.administrar |
+| medico        | Atención médica completa  | inicio, tablero, pacientes, citas, consulta, emergencia, internamiento, cirugia, lab, img, impresos                                                                                                                                      |
+| enfermeria    | Atención clínica de apoyo | tablero, emergencia, internamiento, cirugia, impresos                                                                                                                                                                                    |
+| secretaria    | Recepción y agendamiento  | inicio, tablero, pacientes, registro, citas, impresos, caja, cxc, cuadre, gastos                                                                                                                                                         |
+| bioanalista   | Laboratorio               | lab, impresos                                                                                                                                                                                                                            |
+| imagenes      | Estudios de imagen        | img                                                                                                                                                                                                                                      |
+| caja          | Facturación y cobros      | inicio, tablero, caja, cxc, cuadre, gastos, impresos                                                                                                                                                                                     |
+| almacen       | Inventario                | almacen, entrada                                                                                                                                                                                                                         |
 
 ### Nota sobre `consulta` y el rol `administrador`
 
