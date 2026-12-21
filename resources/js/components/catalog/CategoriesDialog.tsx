@@ -21,16 +21,27 @@ export type CategoryRoutes = {
 const iconBtn =
     'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-card-border bg-white text-text-secondary hover:bg-app-bg disabled:cursor-not-allowed disabled:opacity-40';
 
+/** What a category holds, singular and plural, and why one in use stays */
+export type CategoryNoun = { one: string; many: string; inUse: string };
+
+const STUDIES: CategoryNoun = {
+    one: 'estudio',
+    many: 'estudios',
+    inUse: 'Tiene estudios: muévelos a otra antes de eliminarla',
+};
+
 function Row({
     item,
     first,
     last,
     routes,
+    noun,
 }: {
     item: CategoryItem;
     first: boolean;
     last: boolean;
     routes: CategoryRoutes;
+    noun: CategoryNoun;
 }) {
     const [name, setName] = useState(item.name);
     const changed = name.trim() !== '' && name.trim() !== item.name;
@@ -45,7 +56,7 @@ function Row({
                 className="h-9 min-w-0 flex-1 rounded-lg border border-input-border px-3 outline-none focus:border-primary"
             />
             <span className="w-[72px] text-right text-[12px] text-muted tabular-nums">
-                {item.count} {item.count === 1 ? 'estudio' : 'estudios'}
+                {item.count} {item.count === 1 ? noun.one : noun.many}
             </span>
             {changed && (
                 <button
@@ -92,11 +103,7 @@ function Row({
             <button
                 type="button"
                 aria-label={`Eliminar ${item.name}`}
-                title={
-                    item.count > 0
-                        ? 'Tiene estudios: muévelos a otra antes de eliminarla'
-                        : 'Eliminar'
-                }
+                title={item.count > 0 ? noun.inUse : 'Eliminar'}
                 disabled={item.count > 0}
                 onClick={() => router.delete(routes.destroy(item.id), opts)}
                 className={`${iconBtn} hover:text-error`}
@@ -119,6 +126,7 @@ export default function CategoriesDialog({
     placeholder,
     items,
     routes,
+    noun = STUDIES,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -127,6 +135,7 @@ export default function CategoriesDialog({
     placeholder: string;
     items: CategoryItem[];
     routes: CategoryRoutes;
+    noun?: CategoryNoun;
 }) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const [name, setName] = useState('');
@@ -159,6 +168,7 @@ export default function CategoriesDialog({
                             first={i === 0}
                             last={i === items.length - 1}
                             routes={routes}
+                            noun={noun}
                         />
                     ))}
                 </ul>

@@ -108,4 +108,98 @@ describe('Gastos', () => {
             expect.anything(),
         );
     });
+
+    it('records a cash expense', () => {
+        render(<GastosIndex {...base} />);
+
+        fireEvent.click(screen.getByRole('button', { name: /Nuevo gasto/ }));
+        const dialog = screen.getByRole('dialog');
+        expect(
+            within(dialog).getByText(/Disponible en caja: RD\$5,000.00/),
+        ).toBeTruthy();
+        fireEvent.change(within(dialog).getByLabelText(/Categoría/), {
+            target: { value: '5' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Descripción/), {
+            target: { value: 'Cloro y desinfectante' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Monto/), {
+            target: { value: '850' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Pagado a/), {
+            target: { value: 'Colmado La Esquina' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Registrar gasto' }),
+        );
+
+        expect(mockPost).toHaveBeenCalledWith(
+            '/gastos',
+            expect.objectContaining({
+                expense_category_id: 5,
+                description: 'Cloro y desinfectante',
+                amount: 85000,
+                payment_method: 'efectivo',
+                supplier_id: null,
+                payee: 'Colmado La Esquina',
+            }),
+            expect.anything(),
+        );
+    });
+
+    it('the administrator pays a supplier by transfer', () => {
+        render(<GastosIndex {...base} />);
+
+        fireEvent.click(screen.getByRole('button', { name: /Nuevo gasto/ }));
+        const dialog = screen.getByRole('dialog');
+        fireEvent.change(within(dialog).getByLabelText(/Forma de pago/), {
+            target: { value: 'transferencia' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Suplidor/), {
+            target: { value: '9' },
+        });
+        expect(within(dialog).queryByLabelText(/Pagado a/)).toBeNull();
+        fireEvent.change(within(dialog).getByLabelText(/Categoría/), {
+            target: { value: '3' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Descripción/), {
+            target: { value: 'Luz' },
+        });
+        fireEvent.change(within(dialog).getByLabelText(/Monto/), {
+            target: { value: '12,500' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Registrar gasto' }),
+        );
+
+        expect(mockPost).toHaveBeenCalledWith(
+            '/gastos',
+            expect.objectContaining({
+                payment_method: 'transferencia',
+                supplier_id: 9,
+                payee: null,
+                amount: 1250000,
+            }),
+            expect.anything(),
+        );
+    });
+
+    it('caja only pays cash today, and needs its shift open', () => {
+        const { unmount } = render(
+            <GastosIndex {...base} can_manage={false} />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Nuevo gasto/ }));
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).queryByLabelText(/Forma de pago/)).toBeNull();
+        expect(within(dialog).queryByLabelText(/Fecha/)).toBeNull();
+        expect(within(dialog).queryByLabelText(/Suplidor/)).toBeNull();
+        expect(screen.queryByRole('button', { name: /Categorías/ })).toBeNull();
+
+        unmount();
+        render(<GastosIndex {...base} can_manage={false} cash={null} />);
+        expect(
+            screen.getByRole('button', { name: /Nuevo gasto/ }),
+        ).toBeDisabled();
+        expect(screen.getByText(/Abre tu turno de caja/)).toBeTruthy();
+    });
 });
