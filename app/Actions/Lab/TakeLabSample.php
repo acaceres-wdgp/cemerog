@@ -64,7 +64,7 @@ class TakeLabSample
                         'lab_test_parameter_id' => $parameter->id,
                         'position' => $parameter->position,
                         'name' => $parameter->name,
-                        'reference' => $parameter->referenceText(),
+                        'reference' => $parameter->referenceText($order->patient->sex),
                     ]);
                 }
             }

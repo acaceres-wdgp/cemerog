@@ -34,6 +34,8 @@ class AnalisisController extends Controller
                         'unit' => $p->unit,
                         'min' => $p->min !== null ? (float) $p->min : null,
                         'max' => $p->max !== null ? (float) $p->max : null,
+                        'female_min' => $p->female_min !== null ? (float) $p->female_min : null,
+                        'female_max' => $p->female_max !== null ? (float) $p->female_max : null,
                         'normal_text' => $p->normal_text,
                         'reference' => $p->referenceText(),
                     ])->all(),
@@ -85,6 +87,8 @@ class AnalisisController extends Controller
                     'unit' => $text ? null : (($p['unit'] ?? null) ?: null),
                     'min' => $text ? null : ($p['min'] ?? null),
                     'max' => $text ? null : ($p['max'] ?? null),
+                    'female_min' => $text ? null : ($p['female_min'] ?? null),
+                    'female_max' => $text ? null : ($p['female_max'] ?? null),
                     'normal_text' => $text && ! empty($p['normal_text']) ? mb_strtoupper(trim((string) $p['normal_text'])) : null,
                 ]);
             }

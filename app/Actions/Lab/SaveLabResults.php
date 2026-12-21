@@ -39,7 +39,7 @@ class SaveLabResults
                 }
                 $result->update([
                     'value' => $value === '' ? null : $value,
-                    'out_of_range' => $parameter?->isOutOfRange($value) ?? false,
+                    'out_of_range' => $parameter?->isOutOfRange($value, $order->patient->sex) ?? false,
                 ]);
             }
 

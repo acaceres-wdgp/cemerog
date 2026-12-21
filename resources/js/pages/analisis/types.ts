@@ -6,6 +6,8 @@ export type LabParameter = {
     unit: string | null;
     min: number | null;
     max: number | null;
+    female_min?: number | null;
+    female_max?: number | null;
     normal_text: string | null;
     reference: string;
 };

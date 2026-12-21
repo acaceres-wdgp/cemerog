@@ -156,6 +156,20 @@ test('validating a lab order or signing a report publishes the result', function
     Event::assertDispatched(ResultPublished::class, fn (ResultPublished $e) => $e->study->is($this->xray));
 });
 
+test('a reference that differs by sex shows and flags the one of the patient', function () {
+    $this->lab->results()->where('name', 'Hemoglobina')->sole()->parameter
+        ->update(['min' => 13.5, 'max' => 17.5, 'female_min' => 10, 'female_max' => 15.5]);
+    portalValidateLab($this->lab, $this->bioanalista);
+    portalLogin($this->code);
+
+    // 11.2 is low for a man, normal for her
+    $this->get("/resultados/estudio/lab-{$this->lab->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('study.rows.1.test', 'Hemoglobina')
+            ->where('study.rows.1.reference', '10 – 15.5')
+            ->where('study.rows.1.flag', ''));
+});
+
 // ─── The PDF ──────────────────────────────────────────────────────────────────
 
 test('the PDF embeds only the letters it uses, so it stays light', function () {
