@@ -136,7 +136,7 @@ Carga en Almacén el inventario del sistema anterior (`database/data/inventario-
 
 ## Comando `cemerog:import-lab-catalog` (una sola vez)
 
-Carga el catálogo de análisis de la clínica (`database/data/laboratorio-inicial.json`: 129 análisis en 12 categorías, sin precio; ver ADR-034). Desde **Commands** en Forge:
+Carga el catálogo de análisis de la clínica (`database/data/laboratorio-inicial.json`: 133 análisis en 13 categorías, sin precio; ver ADR-034). Desde **Commands** en Forge:
 
 1. `php8.4 artisan cemerog:import-lab-catalog --dry-run`
 2. `php8.4 artisan cemerog:import-lab-catalog`

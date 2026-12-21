@@ -109,9 +109,11 @@ test('a malformed file loads nothing', function () {
 
 test('the catalog of the clinic is in the repository and loads', function () {
     $this->artisan('cemerog:import-lab-catalog')
-        ->expectsOutputToContain('Categorías creadas: 10')
-        ->expectsOutputToContain('Análisis creados: 129')
+        ->expectsOutputToContain('Categorías creadas: 11')
+        ->expectsOutputToContain('Análisis creados: 133')
         ->assertSuccessful();
 
-    expect(LabTest::where('name', 'Hemograma completo')->sole()->parameters()->count())->toBe(14);
+    expect(LabTest::where('name', 'Hemograma completo')->sole()->parameters()->count())->toBe(14)
+        ->and(LabTest::where('category', 'H. Pylori')->orderBy('code')->pluck('name')->all())
+        ->toBe(['Test de aliento (H. pylori)', 'H. pylori IgA', 'H. pylori IgG', 'H. pylori IgM']);
 });
