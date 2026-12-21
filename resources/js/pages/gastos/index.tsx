@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { format } from 'date-fns';
-import { Ban, Pencil, Plus, Search, Tags } from 'lucide-react';
+import { Ban, FileSpreadsheet, Pencil, Plus, Search, Tags } from 'lucide-react';
 import CategoriesDialog from '@/components/catalog/CategoriesDialog';
 import { parseDateOnly } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import * as cats from '@/routes/gastos/categorias';
 import ExpenseDialog from './components/ExpenseDialog';
+import SummaryTable from './components/SummaryTable';
 import VoidExpenseDialog from './components/VoidExpenseDialog';
 import type {
     ExpenseFilters,
@@ -18,7 +19,7 @@ import type {
 const control =
     'h-9 rounded-[10px] border border-input-border bg-white px-2 text-[13px] outline-none focus:border-primary';
 
-function url(filters: ExpenseFilters): string {
+function url(filters: ExpenseFilters, path = '/gastos'): string {
     const query = new URLSearchParams();
     query.set('desde', filters.desde);
     query.set('hasta', filters.hasta);
@@ -27,13 +28,14 @@ function url(filters: ExpenseFilters): string {
     if (filters.metodo !== null) query.set('metodo', filters.metodo);
     if (filters.q !== '') query.set('q', filters.q);
 
-    return `/gastos?${query.toString()}`;
+    return `${path}?${query.toString()}`;
 }
 
 /** Caja › Gastos: what the clinic spends, by category and payment method */
 export default function GastosIndex({
     expenses,
     totals,
+    summary,
     filters,
     categories,
     category_items,
@@ -47,6 +49,7 @@ export default function GastosIndex({
     const [managing, setManaging] = useState(false);
     const [editing, setEditing] = useState<ExpenseRow | null>(null);
     const [voiding, setVoiding] = useState<ExpenseRow | null>(null);
+    const [bySummary, setBySummary] = useState(false);
     const [search, setSearch] = useState(filters.q);
     // Caja pays cash from its own open shift
     const canAdd = can_manage || cash !== null;
@@ -208,122 +211,152 @@ export default function GastosIndex({
                     ))}
             </div>
 
-            <div className="overflow-x-auto rounded-[14px] border border-card-border bg-white">
-                <table className="w-full border-collapse text-[13.5px]">
-                    <thead>
-                        <tr className="border-b border-card-border bg-app-bg text-left text-[11.5px] tracking-wide text-text-secondary uppercase">
-                            <th className="px-4 py-3 font-semibold">Fecha</th>
-                            <th className="px-4 py-3 font-semibold">
-                                Categoría
-                            </th>
-                            <th className="px-4 py-3 font-semibold">
-                                Descripción
-                            </th>
-                            <th className="px-4 py-3 font-semibold">
-                                Forma de pago
-                            </th>
-                            <th className="px-4 py-3 text-right font-semibold">
-                                Monto
-                            </th>
-                            <th className="px-4 py-3 font-semibold">
-                                Registró
-                            </th>
-                            <th className="px-4 py-3">
-                                <span className="sr-only">Acciones</span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {expenses.length === 0 && (
-                            <tr>
-                                <td
-                                    colSpan={7}
-                                    className="px-4 py-10 text-center text-muted"
-                                >
-                                    No hay gastos en este periodo.
-                                </td>
-                            </tr>
-                        )}
-                        {expenses.map((e) => (
-                            <tr
-                                key={e.id}
-                                className={`border-b border-divider last:border-b-0 ${e.voided ? 'text-muted' : ''}`}
-                            >
-                                <td className="px-4 py-3 whitespace-nowrap tabular-nums">
-                                    {format(
-                                        parseDateOnly(e.spent_on),
-                                        'dd/MM/yyyy',
-                                    )}
-                                </td>
-                                <td className="px-4 py-3 text-text-secondary">
-                                    {e.category}
-                                </td>
-                                <td className="px-4 py-3">
-                                    <div
-                                        className={
-                                            e.voided
-                                                ? 'font-medium line-through'
-                                                : 'font-medium text-text-heading'
-                                        }
-                                    >
-                                        {e.description}
-                                    </div>
-                                    {(e.payee || e.reference) && (
-                                        <div className="text-[12px] text-muted">
-                                            {[e.payee, e.reference]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </div>
-                                    )}
-                                    {e.voided && (
-                                        <div className="mt-1 text-[12px] text-error">
-                                            <span className="mr-1 rounded bg-error-bg px-1.5 py-0.5 font-semibold">
-                                                Anulado
-                                            </span>
-                                            {e.void_reason}
-                                        </div>
-                                    )}
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap">
-                                    {methods[e.payment_method]}
-                                </td>
-                                <td
-                                    className={`px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums ${e.voided ? 'line-through' : ''}`}
-                                >
-                                    {formatMoney(e.amount)}
-                                </td>
-                                <td className="px-4 py-3 text-text-secondary">
-                                    {e.created_by}
-                                </td>
-                                <td className="px-2 py-3 text-right whitespace-nowrap">
-                                    {e.can_edit && (
-                                        <button
-                                            type="button"
-                                            aria-label={`Editar ${e.description}`}
-                                            title="Editar"
-                                            onClick={() => setEditing(e)}
-                                            className="rounded-md p-1.5 text-text-secondary hover:bg-app-bg hover:text-primary"
-                                        >
-                                            <Pencil className="size-4" />
-                                        </button>
-                                    )}
-                                    {e.can_void && (
-                                        <button
-                                            type="button"
-                                            aria-label={`Anular ${e.description}`}
-                                            title="Anular"
-                                            onClick={() => setVoiding(e)}
-                                            className="rounded-md p-1.5 text-text-secondary hover:bg-error-bg hover:text-error"
-                                        >
-                                            <Ban className="size-4" />
-                                        </button>
-                                    )}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-[10px] border border-card-border bg-white p-0.5 text-[13px]">
+                    {(['Lista', 'Por categoría'] as const).map((label, i) => (
+                        <button
+                            key={label}
+                            type="button"
+                            aria-pressed={bySummary === (i === 1)}
+                            onClick={() => setBySummary(i === 1)}
+                            className="h-8 cursor-pointer rounded-[8px] px-3 font-medium text-text-secondary aria-pressed:bg-accent-bg aria-pressed:text-primary"
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                <a
+                    href={url(filters, '/gastos/exportar')}
+                    download
+                    className="ml-auto inline-flex h-9 items-center gap-2 rounded-[10px] border border-secondary-border bg-secondary-bg px-[14px] text-[13px] font-medium whitespace-nowrap text-text-body hover:bg-accent-bg"
+                >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Exportar a Excel
+                </a>
             </div>
+
+            {bySummary ? (
+                <SummaryTable summary={summary} />
+            ) : (
+                <div className="overflow-x-auto rounded-[14px] border border-card-border bg-white">
+                    <table className="w-full border-collapse text-[13.5px]">
+                        <thead>
+                            <tr className="border-b border-card-border bg-app-bg text-left text-[11.5px] tracking-wide text-text-secondary uppercase">
+                                <th className="px-4 py-3 font-semibold">
+                                    Fecha
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                    Categoría
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                    Descripción
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                    Forma de pago
+                                </th>
+                                <th className="px-4 py-3 text-right font-semibold">
+                                    Monto
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
+                                    Registró
+                                </th>
+                                <th className="px-4 py-3">
+                                    <span className="sr-only">Acciones</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {expenses.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={7}
+                                        className="px-4 py-10 text-center text-muted"
+                                    >
+                                        No hay gastos en este periodo.
+                                    </td>
+                                </tr>
+                            )}
+                            {expenses.map((e) => (
+                                <tr
+                                    key={e.id}
+                                    className={`border-b border-divider last:border-b-0 ${e.voided ? 'text-muted' : ''}`}
+                                >
+                                    <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                                        {format(
+                                            parseDateOnly(e.spent_on),
+                                            'dd/MM/yyyy',
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3 text-text-secondary">
+                                        {e.category}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <div
+                                            className={
+                                                e.voided
+                                                    ? 'font-medium line-through'
+                                                    : 'font-medium text-text-heading'
+                                            }
+                                        >
+                                            {e.description}
+                                        </div>
+                                        {(e.payee || e.reference) && (
+                                            <div className="text-[12px] text-muted">
+                                                {[e.payee, e.reference]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </div>
+                                        )}
+                                        {e.voided && (
+                                            <div className="mt-1 text-[12px] text-error">
+                                                <span className="mr-1 rounded bg-error-bg px-1.5 py-0.5 font-semibold">
+                                                    Anulado
+                                                </span>
+                                                {e.void_reason}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                        {methods[e.payment_method]}
+                                    </td>
+                                    <td
+                                        className={`px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums ${e.voided ? 'line-through' : ''}`}
+                                    >
+                                        {formatMoney(e.amount)}
+                                    </td>
+                                    <td className="px-4 py-3 text-text-secondary">
+                                        {e.created_by}
+                                    </td>
+                                    <td className="px-2 py-3 text-right whitespace-nowrap">
+                                        {e.can_edit && (
+                                            <button
+                                                type="button"
+                                                aria-label={`Editar ${e.description}`}
+                                                title="Editar"
+                                                onClick={() => setEditing(e)}
+                                                className="rounded-md p-1.5 text-text-secondary hover:bg-app-bg hover:text-primary"
+                                            >
+                                                <Pencil className="size-4" />
+                                            </button>
+                                        )}
+                                        {e.can_void && (
+                                            <button
+                                                type="button"
+                                                aria-label={`Anular ${e.description}`}
+                                                title="Anular"
+                                                onClick={() => setVoiding(e)}
+                                                className="rounded-md p-1.5 text-text-secondary hover:bg-error-bg hover:text-error"
+                                            >
+                                                <Ban className="size-4" />
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
             {adding && (
                 <ExpenseDialog

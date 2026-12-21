@@ -667,6 +667,7 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - **Efectivo de caja:** el gasto es de hoy y crea un retiro en el turno abierto del usuario (o en cualquiera, si es administrador), con el motivo «Gasto · categoría · descripción». Así el cuadre ya lo descuenta, sin registrarlo dos veces, y no se puede gastar más del efectivo disponible.
 - **Permisos:** `module.gastos.access` (administrador, caja, secretaria) y `gastos.administrar` (administrador): otras formas de pago, fechas pasadas y categorías. Sin él solo se registra efectivo del propio turno.
 - **Corregir y anular:** quien lo registró lo corrige el mismo día (categoría, descripción, pagado a, referencia, nota); después, solo el administrador. La forma de pago no cambia, ni el monto si fue en efectivo: se anula y se registra de nuevo. El administrador también corrige monto y fecha de los demás. Solo él anula, con motivo: el gasto queda en la lista tachado y no suma. Anular un gasto en efectivo borra su retiro (el efectivo vuelve al turno) mientras el turno esté abierto; con el turno cerrado no se anula, para no cambiar un cuadre ya hecho.
+- **Reporte:** la misma pantalla muestra, para el periodo y los filtros, cuánto se gastó por categoría mes a mes (sin anulados), y exporta a Excel (openspout, ADR-032) dos hojas: «Gastos» (todos, con los anulados marcados) y «Por categoría».
 - Medicamentos e insumos siguen entrando por Entrada de mercancía.
 
 **Consecuencias:** al desplegar hay que correr `cemerog:sync-permissions` para crear los permisos nuevos.

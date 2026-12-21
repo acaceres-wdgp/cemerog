@@ -39,6 +39,17 @@ export type GastosProps = {
         count: number;
         by_method: Record<PaymentMethod, number>;
     };
+    /** By category and month (Y-m), without the voided ones */
+    summary: {
+        months: string[];
+        rows: {
+            category: string;
+            by_month: Record<string, number>;
+            total: number;
+        }[];
+        by_month: Record<string, number>;
+        total: number;
+    };
     filters: ExpenseFilters;
     categories: Option[];
     category_items: { id: number; name: string; count: number }[];

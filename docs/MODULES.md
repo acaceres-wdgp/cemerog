@@ -21,7 +21,7 @@
 | cxc           | /cuentas-por-cobrar      | cxc/index           | admin, caja, secretaria                                  | Terminado              | 13          |
 | portal        | /resultados              | portal/acceso       | Público (pacientes: solo el código)                      | Terminado              | —           |
 | cuadre        | /cuadre-de-caja          | cuadre/index        | admin, caja, secretaria                                  | Terminado              | 14          |
-| gastos        | /gastos                  | gastos/index        | admin, caja, secretaria                                  | En progreso            | —           |
+| gastos        | /gastos                  | gastos/index        | admin, caja, secretaria                                  | Terminado              | —           |
 | almacen       | /almacen                 | almacen/index       | admin, almacen                                           | Terminado (fase 1)     | 15          |
 | entrada       | /entrada-mercancia       | entrada/index       | admin, almacen                                           | Terminado (fase 1)     | 16          |
 | admin         | /admin/usuarios          | admin/index         | admin                                                    | Esqueleto              | 17          |
