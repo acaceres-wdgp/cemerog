@@ -28,6 +28,27 @@ class LabTestParameter extends Model
         return ['position' => 'integer'];
     }
 
+    /**
+     * The bounds out of order (max below min) of a parameter as sent, e.g.
+     * ['max'] or ['female_max']. A missing bound is not compared.
+     *
+     * @param  array<string, mixed>  $parameter
+     * @return list<string>
+     */
+    public static function boundsOutOfOrder(array $parameter): array
+    {
+        $out = [];
+        foreach (['min' => 'max', 'female_min' => 'female_max'] as $min => $max) {
+            $low = $parameter[$min] ?? null;
+            $high = $parameter[$max] ?? null;
+            if (is_numeric($low) && is_numeric($high) && (float) $high < (float) $low) {
+                $out[] = $max;
+            }
+        }
+
+        return $out;
+    }
+
     /** The range differs for women (female_min/female_max) */
     public function hasSexRanges(): bool
     {

@@ -134,6 +134,16 @@ Carga en Almacén el inventario del sistema anterior (`database/data/inventario-
 - Si una fila del archivo es inválida no carga nada.
 - La existencia inicial queda como ajuste «conteo» a nombre del primer administrador (o `--user=<usuario>`).
 
+## Comando `cemerog:import-lab-catalog` (una sola vez)
+
+Carga el catálogo de análisis de la clínica (`database/data/laboratorio-inicial.json`: 129 análisis en 12 categorías, sin precio; ver ADR-034). Desde **Commands** en Forge:
+
+1. `php8.4 artisan cemerog:import-lab-catalog --dry-run`
+2. `php8.4 artisan cemerog:import-lab-catalog`
+
+- Salta los análisis que ya existen (mismo código o nombre) y las categorías que ya existen.
+- Los análisis quedan activos y con precio RD$0.00: la clínica pone los precios en Administración › Catálogo de análisis.
+
 ---
 
 ## Checklist primer despliegue

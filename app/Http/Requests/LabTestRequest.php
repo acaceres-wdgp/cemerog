@@ -3,9 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Models\LabTest;
+use App\Models\LabTestParameter;
 use App\Models\StudyCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class LabTestRequest extends FormRequest
 {
@@ -32,9 +34,9 @@ class LabTestRequest extends FormRequest
             'parameters.*.result_type' => ['required', Rule::in(['numerico', 'texto'])],
             'parameters.*.unit' => ['nullable', 'string', 'max:30'],
             'parameters.*.min' => ['nullable', 'numeric'],
-            'parameters.*.max' => ['nullable', 'numeric', 'gte:parameters.*.min'],
+            'parameters.*.max' => ['nullable', 'numeric'],
             'parameters.*.female_min' => ['nullable', 'numeric'],
-            'parameters.*.female_max' => ['nullable', 'numeric', 'gte:parameters.*.female_min'],
+            'parameters.*.female_max' => ['nullable', 'numeric'],
             'parameters.*.normal_text' => ['nullable', 'string', 'max:60'],
         ];
     }
@@ -46,8 +48,25 @@ class LabTestRequest extends FormRequest
             'code.unique' => 'Ya existe un análisis con ese código.',
             'parameters.required' => 'Agrega al menos un parámetro.',
             'parameters.*.name.required' => 'Cada parámetro necesita un nombre.',
-            'parameters.*.max.gte' => 'El máximo no puede ser menor que el mínimo.',
-            'parameters.*.female_max.gte' => 'El máximo para mujeres no puede ser menor que su mínimo.',
         ];
+    }
+
+    /**
+     * Max below min: compared only when both are there («Hasta 6» has no
+     * min; the gte rule would reject it).
+     *
+     * @return array<int, \Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            foreach ((array) $this->input('parameters', []) as $i => $parameter) {
+                foreach (LabTestParameter::boundsOutOfOrder((array) $parameter) as $field) {
+                    $validator->errors()->add("parameters.{$i}.{$field}", $field === 'max'
+                        ? 'El máximo no puede ser menor que el mínimo.'
+                        : 'El máximo para mujeres no puede ser menor que su mínimo.');
+                }
+            }
+        }];
     }
 }

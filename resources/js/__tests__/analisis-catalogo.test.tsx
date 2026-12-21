@@ -243,4 +243,16 @@ describe('Catálogo de análisis', () => {
             ),
         ).toHaveValue('90');
     });
+
+    it('with many categories, filters with a list instead of tabs', () => {
+        const many = [...categories, 'Panel Básico', 'Coprológico', 'Orina'];
+        render(<AnalisisIndex tests={tests} categories={many} />);
+
+        expect(screen.queryByRole('tab', { name: /Serología/ })).toBeNull();
+        fireEvent.change(screen.getByLabelText('Categoría'), {
+            target: { value: 'Serología' },
+        });
+        expect(screen.queryByText('Glucosa en ayunas')).toBeNull();
+        expect(screen.getByText('Gestatest')).toBeTruthy();
+    });
 });

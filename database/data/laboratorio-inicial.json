@@ -1,0 +1,2362 @@
+{
+    "categories": [
+        "Panel Básico",
+        "Coprológico",
+        "Marcadores Tumorales",
+        "Pruebas Especiales",
+        "Inmunología",
+        "Microbiología",
+        "Hematología",
+        "Serología",
+        "Pruebas Virales",
+        "Pruebas Hormonales",
+        "Alergia",
+        "Orina"
+    ],
+    "tests": [
+        {
+            "code": "PB-01",
+            "name": "Hemograma completo",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Leucocitos",
+                    "result_type": "numerico",
+                    "unit": "×10³/µL",
+                    "min": 4.5,
+                    "max": 11
+                },
+                {
+                    "name": "Neutrófilos",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 40,
+                    "max": 70
+                },
+                {
+                    "name": "Linfocitos",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 20,
+                    "max": 40
+                },
+                {
+                    "name": "Monocitos",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 2,
+                    "max": 8
+                },
+                {
+                    "name": "Eosinófilos",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 1,
+                    "max": 4
+                },
+                {
+                    "name": "Basófilos",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 0,
+                    "max": 1
+                },
+                {
+                    "name": "Eritrocitos",
+                    "result_type": "numerico",
+                    "unit": "×10⁶/µL",
+                    "min": 4.5,
+                    "max": 5.9,
+                    "female_min": 4.1,
+                    "female_max": 5.1
+                },
+                {
+                    "name": "Hemoglobina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 13.5,
+                    "max": 17.5,
+                    "female_min": 12,
+                    "female_max": 15.5
+                },
+                {
+                    "name": "Hematocrito",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 41,
+                    "max": 53,
+                    "female_min": 36,
+                    "female_max": 46
+                },
+                {
+                    "name": "VCM",
+                    "result_type": "numerico",
+                    "unit": "fL",
+                    "min": 80,
+                    "max": 100
+                },
+                {
+                    "name": "HCM",
+                    "result_type": "numerico",
+                    "unit": "pg",
+                    "min": 27,
+                    "max": 33
+                },
+                {
+                    "name": "CHCM",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 32,
+                    "max": 36
+                },
+                {
+                    "name": "RDW",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 11.5,
+                    "max": 14.5
+                },
+                {
+                    "name": "Plaquetas",
+                    "result_type": "numerico",
+                    "unit": "×10³/µL",
+                    "min": 150,
+                    "max": 450
+                }
+            ]
+        },
+        {
+            "code": "PB-02",
+            "name": "Examen de orina",
+            "category": "Panel Básico",
+            "preparation": "Primera orina de la mañana, previo aseo genital. Recoger el chorro medio en frasco estéril.",
+            "parameters": [
+                {
+                    "name": "Color",
+                    "result_type": "texto",
+                    "normal_text": "AMARILLO"
+                },
+                {
+                    "name": "Aspecto",
+                    "result_type": "texto",
+                    "normal_text": "CLARO"
+                },
+                {
+                    "name": "Densidad",
+                    "result_type": "numerico",
+                    "unit": null,
+                    "min": 1.005,
+                    "max": 1.03
+                },
+                {
+                    "name": "pH",
+                    "result_type": "numerico",
+                    "unit": null,
+                    "min": 5,
+                    "max": 8
+                },
+                {
+                    "name": "Proteínas",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Glucosa",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Cetonas",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Bilirrubina",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Urobilinógeno",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 0.2,
+                    "max": 1
+                },
+                {
+                    "name": "Sangre",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Nitritos",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Esterasa leucocitaria",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Leucocitos",
+                    "result_type": "numerico",
+                    "unit": "/campo",
+                    "min": 0,
+                    "max": 5
+                },
+                {
+                    "name": "Hematíes",
+                    "result_type": "numerico",
+                    "unit": "/campo",
+                    "min": 0,
+                    "max": 2
+                },
+                {
+                    "name": "Células epiteliales",
+                    "result_type": "texto",
+                    "normal_text": "ESCASAS"
+                },
+                {
+                    "name": "Bacterias",
+                    "result_type": "texto",
+                    "normal_text": "ESCASAS"
+                },
+                {
+                    "name": "Cilindros",
+                    "result_type": "texto",
+                    "normal_text": "NO SE OBSERVAN"
+                },
+                {
+                    "name": "Cristales",
+                    "result_type": "texto",
+                    "normal_text": "NO SE OBSERVAN"
+                }
+            ]
+        },
+        {
+            "code": "PB-03",
+            "name": "Glucosa",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Glucosa",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 70,
+                    "max": 100
+                }
+            ]
+        },
+        {
+            "code": "PB-04",
+            "name": "Nitrógeno ureico (BUN)",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Nitrógeno ureico (BUN)",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 7,
+                    "max": 20
+                }
+            ]
+        },
+        {
+            "code": "PB-05",
+            "name": "Creatinina",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Creatinina",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 0.7,
+                    "max": 1.3,
+                    "female_min": 0.6,
+                    "female_max": 1.1
+                }
+            ]
+        },
+        {
+            "code": "PB-06",
+            "name": "Ácido úrico",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Ácido úrico",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 3.4,
+                    "max": 7.0,
+                    "female_min": 2.4,
+                    "female_max": 6.0
+                }
+            ]
+        },
+        {
+            "code": "PB-07",
+            "name": "Triglicéridos",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 12 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Triglicéridos",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": null,
+                    "max": 150
+                }
+            ]
+        },
+        {
+            "code": "PB-08",
+            "name": "Colesterol total",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 12 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Colesterol total",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": null,
+                    "max": 200
+                }
+            ]
+        },
+        {
+            "code": "PB-09",
+            "name": "Colesterol HDL",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 12 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Colesterol HDL",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 40,
+                    "max": null,
+                    "female_min": 50,
+                    "female_max": null
+                }
+            ]
+        },
+        {
+            "code": "PB-10",
+            "name": "Colesterol LDL",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 12 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Colesterol LDL",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": null,
+                    "max": 100
+                }
+            ]
+        },
+        {
+            "code": "PB-11",
+            "name": "TGP (ALT / SGPT)",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "TGP (ALT / SGPT)",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 7,
+                    "max": 56
+                }
+            ]
+        },
+        {
+            "code": "PB-12",
+            "name": "TGO (AST / SGOT)",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "TGO (AST / SGOT)",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 10,
+                    "max": 40
+                }
+            ]
+        },
+        {
+            "code": "PB-13",
+            "name": "Gamma glutamil transferasa (GGT)",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Gamma glutamil transferasa (GGT)",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 8,
+                    "max": 61,
+                    "female_min": 5,
+                    "female_max": 36
+                }
+            ]
+        },
+        {
+            "code": "PB-14",
+            "name": "Fosfatasa alcalina",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Fosfatasa alcalina",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 44,
+                    "max": 147
+                }
+            ]
+        },
+        {
+            "code": "PB-15",
+            "name": "Proteínas totales",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Proteínas totales",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 6.0,
+                    "max": 8.3
+                }
+            ]
+        },
+        {
+            "code": "PB-16",
+            "name": "Albúmina",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Albúmina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 3.5,
+                    "max": 5.0
+                }
+            ]
+        },
+        {
+            "code": "PB-17",
+            "name": "Bilirrubina",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Bilirrubina total",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 0.1,
+                    "max": 1.2
+                },
+                {
+                    "name": "Bilirrubina directa",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": null,
+                    "max": 0.3
+                },
+                {
+                    "name": "Bilirrubina indirecta",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 0.1,
+                    "max": 0.9
+                }
+            ]
+        },
+        {
+            "code": "PB-18",
+            "name": "Fosfatasa ácida",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Fosfatasa ácida",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 2.5,
+                    "max": 11.7,
+                    "female_min": 0.3,
+                    "female_max": 9.2
+                }
+            ]
+        },
+        {
+            "code": "PB-19",
+            "name": "Calcio",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Calcio",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 8.5,
+                    "max": 10.5
+                }
+            ]
+        },
+        {
+            "code": "PB-20",
+            "name": "Potasio",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Potasio",
+                    "result_type": "numerico",
+                    "unit": "mmol/L",
+                    "min": 3.5,
+                    "max": 5.1
+                }
+            ]
+        },
+        {
+            "code": "PB-21",
+            "name": "Sodio",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Sodio",
+                    "result_type": "numerico",
+                    "unit": "mmol/L",
+                    "min": 135,
+                    "max": 145
+                }
+            ]
+        },
+        {
+            "code": "PB-22",
+            "name": "Deshidrogenasa láctica (LDH)",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Deshidrogenasa láctica (LDH)",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 140,
+                    "max": 280
+                }
+            ]
+        },
+        {
+            "code": "PB-23",
+            "name": "Amilasa",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Amilasa",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 28,
+                    "max": 100
+                }
+            ]
+        },
+        {
+            "code": "PB-24",
+            "name": "Lipasa",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Lipasa",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 13,
+                    "max": 60
+                }
+            ]
+        },
+        {
+            "code": "PB-25",
+            "name": "Hemoglobina glicosilada (HbA1c)",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Hemoglobina glicosilada (HbA1c)",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": null,
+                    "max": 5.6
+                }
+            ]
+        },
+        {
+            "code": "PB-26",
+            "name": "Fósforo",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Fósforo",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 2.5,
+                    "max": 4.5
+                }
+            ]
+        },
+        {
+            "code": "PB-27",
+            "name": "Electroforesis de hemoglobina",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Hemoglobina A",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 95,
+                    "max": 98
+                },
+                {
+                    "name": "Hemoglobina A2",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 2,
+                    "max": 3.5
+                },
+                {
+                    "name": "Hemoglobina F",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": null,
+                    "max": 1
+                },
+                {
+                    "name": "Patrón",
+                    "result_type": "texto",
+                    "normal_text": "AA"
+                }
+            ]
+        },
+        {
+            "code": "PB-28",
+            "name": "Cloro",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Cloro",
+                    "result_type": "numerico",
+                    "unit": "mmol/L",
+                    "min": 98,
+                    "max": 107
+                }
+            ]
+        },
+        {
+            "code": "PB-29",
+            "name": "CK total",
+            "category": "Panel Básico",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "CK total",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": 39,
+                    "max": 308,
+                    "female_min": 26,
+                    "female_max": 192
+                }
+            ]
+        },
+        {
+            "code": "PB-30",
+            "name": "CK-MB",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "CK-MB",
+                    "result_type": "numerico",
+                    "unit": "U/L",
+                    "min": null,
+                    "max": 25
+                }
+            ]
+        },
+        {
+            "code": "PB-31",
+            "name": "Gota gruesa",
+            "category": "Panel Básico",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Plasmodium",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "COP-01",
+            "name": "Coprológico",
+            "category": "Coprológico",
+            "preparation": "Muestra fresca de heces en frasco limpio, sin mezclar con orina.",
+            "parameters": [
+                {
+                    "name": "Color",
+                    "result_type": "texto",
+                    "normal_text": "MARRÓN"
+                },
+                {
+                    "name": "Consistencia",
+                    "result_type": "texto",
+                    "normal_text": "FORMADA"
+                },
+                {
+                    "name": "Moco",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Sangre",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Leucocitos",
+                    "result_type": "texto",
+                    "normal_text": "NO SE OBSERVAN"
+                },
+                {
+                    "name": "Hematíes",
+                    "result_type": "texto",
+                    "normal_text": "NO SE OBSERVAN"
+                },
+                {
+                    "name": "Parásitos (quistes, trofozoítos, huevos)",
+                    "result_type": "texto",
+                    "normal_text": "NO SE OBSERVAN"
+                }
+            ]
+        },
+        {
+            "code": "COP-02",
+            "name": "Sustancias reductoras en heces",
+            "category": "Coprológico",
+            "preparation": "Muestra fresca de heces en frasco limpio, sin mezclar con orina.",
+            "parameters": [
+                {
+                    "name": "Sustancias reductoras en heces",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "COP-03",
+            "name": "Sangre oculta en heces",
+            "category": "Coprológico",
+            "preparation": "Muestra fresca de heces en frasco limpio, sin mezclar con orina.",
+            "parameters": [
+                {
+                    "name": "Sangre oculta en heces",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "MT-01",
+            "name": "Antígeno carcinoembrionario (CEA)",
+            "category": "Marcadores Tumorales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Antígeno carcinoembrionario (CEA)",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": null,
+                    "max": 5
+                }
+            ]
+        },
+        {
+            "code": "MT-02",
+            "name": "CA-125",
+            "category": "Marcadores Tumorales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "CA-125",
+                    "result_type": "numerico",
+                    "unit": "U/mL",
+                    "min": null,
+                    "max": 35
+                }
+            ]
+        },
+        {
+            "code": "MT-03",
+            "name": "CA 15-3",
+            "category": "Marcadores Tumorales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "CA 15-3",
+                    "result_type": "numerico",
+                    "unit": "U/mL",
+                    "min": null,
+                    "max": 30
+                }
+            ]
+        },
+        {
+            "code": "MT-04",
+            "name": "CA 19-9",
+            "category": "Marcadores Tumorales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "CA 19-9",
+                    "result_type": "numerico",
+                    "unit": "U/mL",
+                    "min": null,
+                    "max": 37
+                }
+            ]
+        },
+        {
+            "code": "MT-05",
+            "name": "PSA total",
+            "category": "Marcadores Tumorales",
+            "preparation": "No eyacular ni montar bicicleta 48 horas antes. Antes de tacto rectal.",
+            "parameters": [
+                {
+                    "name": "PSA total",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": null,
+                    "max": 4
+                }
+            ]
+        },
+        {
+            "code": "MT-06",
+            "name": "PSA libre",
+            "category": "Marcadores Tumorales",
+            "preparation": "No eyacular ni montar bicicleta 48 horas antes. Antes de tacto rectal.",
+            "parameters": [
+                {
+                    "name": "PSA libre",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": null,
+                    "max": null
+                },
+                {
+                    "name": "Relación PSA libre / total",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 25,
+                    "max": null
+                }
+            ]
+        },
+        {
+            "code": "MT-07",
+            "name": "β-HCG cuantitativa",
+            "category": "Marcadores Tumorales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "β-HCG cuantitativa",
+                    "result_type": "numerico",
+                    "unit": "mUI/mL",
+                    "min": null,
+                    "max": 5
+                }
+            ]
+        },
+        {
+            "code": "PE-01",
+            "name": "VIH 1/2 (anticuerpos)",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "VIH 1/2 (anticuerpos)",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-02",
+            "name": "Hepatitis C (Anti-HCV)",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Hepatitis C (Anti-HCV)",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-03",
+            "name": "HBsAg (Antígeno australiano)",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "HBsAg (Antígeno australiano)",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-04",
+            "name": "Marcadores de hepatitis B",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "HBsAg",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                },
+                {
+                    "name": "Anti-HBs",
+                    "result_type": "numerico",
+                    "unit": "mUI/mL",
+                    "min": 10,
+                    "max": null
+                },
+                {
+                    "name": "HBeAg",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                },
+                {
+                    "name": "Anti-HBe",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                },
+                {
+                    "name": "Anti-HBc total",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-05",
+            "name": "Hepatitis A IgM (Anti-HAV IgM)",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Hepatitis A IgM (Anti-HAV IgM)",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-06",
+            "name": "Hepatitis A IgG (Anti-HAV IgG)",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Hepatitis A IgG (Anti-HAV IgG)",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-07",
+            "name": "Toxoplasma IgG",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Toxoplasma IgG",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-08",
+            "name": "Toxoplasma IgM",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Toxoplasma IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-09",
+            "name": "Rubéola IgG",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Rubéola IgG",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-10",
+            "name": "Rubéola IgM",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Rubéola IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-11",
+            "name": "Herpes simple IgG",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Herpes simple IgG",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-12",
+            "name": "Herpes simple IgM",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Herpes simple IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-13",
+            "name": "Electroforesis de proteínas",
+            "category": "Pruebas Especiales",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Proteínas totales",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 6.0,
+                    "max": 8.3
+                },
+                {
+                    "name": "Albúmina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 3.5,
+                    "max": 5.0
+                },
+                {
+                    "name": "Alfa 1 globulina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 0.1,
+                    "max": 0.3
+                },
+                {
+                    "name": "Alfa 2 globulina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 0.6,
+                    "max": 1.0
+                },
+                {
+                    "name": "Beta globulina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 0.7,
+                    "max": 1.2
+                },
+                {
+                    "name": "Gamma globulina",
+                    "result_type": "numerico",
+                    "unit": "g/dL",
+                    "min": 0.7,
+                    "max": 1.6
+                },
+                {
+                    "name": "Relación A/G",
+                    "result_type": "numerico",
+                    "unit": null,
+                    "min": 1.1,
+                    "max": 2.5
+                }
+            ]
+        },
+        {
+            "code": "PE-14",
+            "name": "Hierro sérico",
+            "category": "Pruebas Especiales",
+            "preparation": "Ayuno de 8 horas. Muestra de la mañana.",
+            "parameters": [
+                {
+                    "name": "Hierro sérico",
+                    "result_type": "numerico",
+                    "unit": "µg/dL",
+                    "min": 65,
+                    "max": 175,
+                    "female_min": 50,
+                    "female_max": 170
+                }
+            ]
+        },
+        {
+            "code": "PE-15",
+            "name": "Capacidad total de fijación de hierro (TIBC)",
+            "category": "Pruebas Especiales",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Capacidad total de fijación de hierro (TIBC)",
+                    "result_type": "numerico",
+                    "unit": "µg/dL",
+                    "min": 250,
+                    "max": 450
+                }
+            ]
+        },
+        {
+            "code": "PE-16",
+            "name": "Ferritina",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Ferritina",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": 24,
+                    "max": 336,
+                    "female_min": 11,
+                    "female_max": 307
+                }
+            ]
+        },
+        {
+            "code": "PE-17",
+            "name": "Litio",
+            "category": "Pruebas Especiales",
+            "preparation": "Tomar la muestra 12 horas después de la última dosis.",
+            "parameters": [
+                {
+                    "name": "Litio",
+                    "result_type": "numerico",
+                    "unit": "mmol/L",
+                    "min": 0.6,
+                    "max": 1.2
+                }
+            ]
+        },
+        {
+            "code": "PE-18",
+            "name": "Ácido valproico",
+            "category": "Pruebas Especiales",
+            "preparation": "Tomar la muestra antes de la siguiente dosis.",
+            "parameters": [
+                {
+                    "name": "Ácido valproico",
+                    "result_type": "numerico",
+                    "unit": "µg/mL",
+                    "min": 50,
+                    "max": 100
+                }
+            ]
+        },
+        {
+            "code": "PE-19",
+            "name": "Antidoping",
+            "category": "Pruebas Especiales",
+            "preparation": "Muestra de orina al azar en frasco estéril.",
+            "parameters": [
+                {
+                    "name": "Marihuana (THC)",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Cocaína",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Anfetaminas",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Metanfetaminas",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Opiáceos",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Benzodiacepinas",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-20",
+            "name": "Carbamazepina",
+            "category": "Pruebas Especiales",
+            "preparation": "Tomar la muestra antes de la siguiente dosis.",
+            "parameters": [
+                {
+                    "name": "Carbamazepina",
+                    "result_type": "numerico",
+                    "unit": "µg/mL",
+                    "min": 4,
+                    "max": 12
+                }
+            ]
+        },
+        {
+            "code": "PE-21",
+            "name": "Digoxina",
+            "category": "Pruebas Especiales",
+            "preparation": "Tomar la muestra al menos 6 horas después de la última dosis.",
+            "parameters": [
+                {
+                    "name": "Digoxina",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": 0.8,
+                    "max": 2.0
+                }
+            ]
+        },
+        {
+            "code": "PE-22",
+            "name": "Ácido vanilmandélico (VMA)",
+            "category": "Pruebas Especiales",
+            "preparation": "Recolectar toda la orina de 24 horas: desechar la primera orina de la mañana y desde ahí guardar todas en el envase, incluida la primera del día siguiente. Mantener refrigerada. Evitar café, té, chocolate, vainilla y plátano 3 días antes.",
+            "parameters": [
+                {
+                    "name": "Ácido vanilmandélico (VMA)",
+                    "result_type": "numerico",
+                    "unit": "mg/24 h",
+                    "min": null,
+                    "max": 8
+                }
+            ]
+        },
+        {
+            "code": "PE-23",
+            "name": "Vitamina B12",
+            "category": "Pruebas Especiales",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Vitamina B12",
+                    "result_type": "numerico",
+                    "unit": "pg/mL",
+                    "min": 200,
+                    "max": 900
+                }
+            ]
+        },
+        {
+            "code": "PE-24",
+            "name": "Ácido fólico (folato)",
+            "category": "Pruebas Especiales",
+            "preparation": "Ayuno de 8 horas. Puede tomar agua.",
+            "parameters": [
+                {
+                    "name": "Ácido fólico (folato)",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": 4,
+                    "max": 20
+                }
+            ]
+        },
+        {
+            "code": "PE-25",
+            "name": "Dengue IgG",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Dengue IgG",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-26",
+            "name": "Dengue IgM",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Dengue IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-27",
+            "name": "Leptospira IgG",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Leptospira IgG",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PE-28",
+            "name": "Leptospira IgM",
+            "category": "Pruebas Especiales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Leptospira IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "INM-01",
+            "name": "Anticuerpos antinucleares (ANA)",
+            "category": "Inmunología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Anticuerpos antinucleares (ANA)",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "INM-02",
+            "name": "Anti-DNA (dsDNA)",
+            "category": "Inmunología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Anti-DNA (dsDNA)",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "INM-03",
+            "name": "Células LE",
+            "category": "Inmunología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Células LE",
+                    "result_type": "texto",
+                    "normal_text": "NO SE OBSERVAN"
+                }
+            ]
+        },
+        {
+            "code": "INM-04",
+            "name": "Complemento C3",
+            "category": "Inmunología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Complemento C3",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 90,
+                    "max": 180
+                }
+            ]
+        },
+        {
+            "code": "INM-05",
+            "name": "Complemento C4",
+            "category": "Inmunología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Complemento C4",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 10,
+                    "max": 40
+                }
+            ]
+        },
+        {
+            "code": "INM-06",
+            "name": "Monotest",
+            "category": "Inmunología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Monotest",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "MIC-01",
+            "name": "Urocultivo",
+            "category": "Microbiología",
+            "preparation": "Primera orina de la mañana, previo aseo genital. Recoger el chorro medio en frasco estéril. Preferiblemente antes de iniciar antibióticos.",
+            "parameters": [
+                {
+                    "name": "Resultado",
+                    "result_type": "texto",
+                    "normal_text": "SIN CRECIMIENTO BACTERIANO"
+                },
+                {
+                    "name": "Recuento (UFC/mL)",
+                    "result_type": "texto",
+                    "normal_text": null
+                },
+                {
+                    "name": "Microorganismo aislado",
+                    "result_type": "texto",
+                    "normal_text": null
+                },
+                {
+                    "name": "Antibiograma",
+                    "result_type": "texto",
+                    "normal_text": null
+                }
+            ]
+        },
+        {
+            "code": "MIC-02",
+            "name": "Coprocultivo",
+            "category": "Microbiología",
+            "preparation": "Muestra fresca de heces en frasco limpio, sin mezclar con orina. Preferiblemente antes de iniciar antibióticos.",
+            "parameters": [
+                {
+                    "name": "Resultado",
+                    "result_type": "texto",
+                    "normal_text": "NO SE AISLARON PATÓGENOS"
+                },
+                {
+                    "name": "Microorganismo aislado",
+                    "result_type": "texto",
+                    "normal_text": null
+                },
+                {
+                    "name": "Antibiograma",
+                    "result_type": "texto",
+                    "normal_text": null
+                }
+            ]
+        },
+        {
+            "code": "MIC-03",
+            "name": "Tinción de Gram",
+            "category": "Microbiología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Muestra",
+                    "result_type": "texto",
+                    "normal_text": null
+                },
+                {
+                    "name": "Resultado",
+                    "result_type": "texto",
+                    "normal_text": null
+                }
+            ]
+        },
+        {
+            "code": "MIC-04",
+            "name": "Baciloscopia (BAAR)",
+            "category": "Microbiología",
+            "preparation": "Esputo de la primera mañana, en frasco estéril. Se recomiendan muestras de 2 a 3 días seguidos.",
+            "parameters": [
+                {
+                    "name": "Baciloscopia (BAAR)",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "MIC-05",
+            "name": "Hemocultivo",
+            "category": "Microbiología",
+            "preparation": "Preferiblemente antes de iniciar antibióticos.",
+            "parameters": [
+                {
+                    "name": "Resultado",
+                    "result_type": "texto",
+                    "normal_text": "SIN CRECIMIENTO"
+                },
+                {
+                    "name": "Microorganismo aislado",
+                    "result_type": "texto",
+                    "normal_text": null
+                },
+                {
+                    "name": "Antibiograma",
+                    "result_type": "texto",
+                    "normal_text": null
+                }
+            ]
+        },
+        {
+            "code": "HEM-01",
+            "name": "Eritrosedimentación (VSG)",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Eritrosedimentación (VSG)",
+                    "result_type": "numerico",
+                    "unit": "mm/h",
+                    "min": 0,
+                    "max": 15,
+                    "female_min": 0,
+                    "female_max": 20
+                }
+            ]
+        },
+        {
+            "code": "HEM-02",
+            "name": "Tiempo de sangría",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Tiempo de sangría",
+                    "result_type": "numerico",
+                    "unit": "min",
+                    "min": 1,
+                    "max": 4
+                }
+            ]
+        },
+        {
+            "code": "HEM-03",
+            "name": "Tiempo de coagulación",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Tiempo de coagulación",
+                    "result_type": "numerico",
+                    "unit": "min",
+                    "min": 5,
+                    "max": 10
+                }
+            ]
+        },
+        {
+            "code": "HEM-04",
+            "name": "Tiempo de protrombina (TP)",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno. Informar si toma anticoagulantes.",
+            "parameters": [
+                {
+                    "name": "Tiempo de protrombina",
+                    "result_type": "numerico",
+                    "unit": "s",
+                    "min": 11,
+                    "max": 13.5
+                },
+                {
+                    "name": "INR",
+                    "result_type": "numerico",
+                    "unit": null,
+                    "min": 0.8,
+                    "max": 1.2
+                },
+                {
+                    "name": "Actividad",
+                    "result_type": "numerico",
+                    "unit": "%",
+                    "min": 70,
+                    "max": 100
+                }
+            ]
+        },
+        {
+            "code": "HEM-05",
+            "name": "Tiempo de tromboplastina parcial (TPT)",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno. Informar si toma anticoagulantes.",
+            "parameters": [
+                {
+                    "name": "Tiempo de tromboplastina parcial (TPT)",
+                    "result_type": "numerico",
+                    "unit": "s",
+                    "min": 25,
+                    "max": 35
+                }
+            ]
+        },
+        {
+            "code": "HEM-06",
+            "name": "Tiempo de trombina",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Tiempo de trombina",
+                    "result_type": "numerico",
+                    "unit": "s",
+                    "min": 14,
+                    "max": 21
+                }
+            ]
+        },
+        {
+            "code": "HEM-07",
+            "name": "Falcemia",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Falcemia",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "HEM-08",
+            "name": "Eosinófilos totales",
+            "category": "Hematología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Eosinófilos totales",
+                    "result_type": "numerico",
+                    "unit": "/µL",
+                    "min": 30,
+                    "max": 350
+                }
+            ]
+        },
+        {
+            "code": "SER-01",
+            "name": "Antígenos febriles",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Tífico O",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Tífico H",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Paratífico A",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Paratífico B",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Brucella",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                },
+                {
+                    "name": "Proteus OX-19",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "SER-02",
+            "name": "Antiestreptolisina O (ASO)",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Antiestreptolisina O (ASO)",
+                    "result_type": "numerico",
+                    "unit": "UI/mL",
+                    "min": null,
+                    "max": 200
+                }
+            ]
+        },
+        {
+            "code": "SER-03",
+            "name": "Coombs directo",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Coombs directo",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "SER-04",
+            "name": "Coombs indirecto",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Coombs indirecto",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "SER-05",
+            "name": "Factor reumatoideo",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Factor reumatoideo",
+                    "result_type": "numerico",
+                    "unit": "UI/mL",
+                    "min": null,
+                    "max": 14
+                }
+            ]
+        },
+        {
+            "code": "SER-06",
+            "name": "Mycodot (anticuerpos contra tuberculosis)",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Mycodot (anticuerpos contra tuberculosis)",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "SER-07",
+            "name": "Proteína C reactiva (PCR)",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Proteína C reactiva (PCR)",
+                    "result_type": "numerico",
+                    "unit": "mg/L",
+                    "min": null,
+                    "max": 6
+                }
+            ]
+        },
+        {
+            "code": "SER-08",
+            "name": "Prueba de embarazo",
+            "category": "Serología",
+            "preparation": "Primera orina de la mañana en frasco estéril, o muestra de sangre.",
+            "parameters": [
+                {
+                    "name": "Prueba de embarazo",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "SER-09",
+            "name": "Tipificación sanguínea",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Grupo sanguíneo",
+                    "result_type": "texto",
+                    "normal_text": null
+                },
+                {
+                    "name": "Factor Rh",
+                    "result_type": "texto",
+                    "normal_text": null
+                }
+            ]
+        },
+        {
+            "code": "SER-10",
+            "name": "VDRL",
+            "category": "Serología",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "VDRL",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PV-01",
+            "name": "HBeAg",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "HBeAg",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PV-02",
+            "name": "Anti-HBe",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Anti-HBe",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PV-03",
+            "name": "Anti-HBs",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Anti-HBs",
+                    "result_type": "numerico",
+                    "unit": "mUI/mL",
+                    "min": 10,
+                    "max": null
+                }
+            ]
+        },
+        {
+            "code": "PV-04",
+            "name": "Anti-HBc IgG (total)",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Anti-HBc IgG (total)",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PV-05",
+            "name": "Anti-HBc IgM",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Anti-HBc IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PV-06",
+            "name": "Citomegalovirus IgG",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Citomegalovirus IgG",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "PV-07",
+            "name": "Citomegalovirus IgM",
+            "category": "Pruebas Virales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "Citomegalovirus IgM",
+                    "result_type": "texto",
+                    "normal_text": "NO REACTIVO"
+                }
+            ]
+        },
+        {
+            "code": "HOR-01",
+            "name": "TSH",
+            "category": "Pruebas Hormonales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "TSH",
+                    "result_type": "numerico",
+                    "unit": "µUI/mL",
+                    "min": 0.4,
+                    "max": 4.0
+                }
+            ]
+        },
+        {
+            "code": "HOR-02",
+            "name": "T3 total",
+            "category": "Pruebas Hormonales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "T3 total",
+                    "result_type": "numerico",
+                    "unit": "ng/dL",
+                    "min": 80,
+                    "max": 200
+                }
+            ]
+        },
+        {
+            "code": "HOR-03",
+            "name": "T3 libre",
+            "category": "Pruebas Hormonales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "T3 libre",
+                    "result_type": "numerico",
+                    "unit": "pg/mL",
+                    "min": 2.3,
+                    "max": 4.2
+                }
+            ]
+        },
+        {
+            "code": "HOR-04",
+            "name": "T4 total",
+            "category": "Pruebas Hormonales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "T4 total",
+                    "result_type": "numerico",
+                    "unit": "µg/dL",
+                    "min": 5.0,
+                    "max": 12.0
+                }
+            ]
+        },
+        {
+            "code": "HOR-05",
+            "name": "T4 libre",
+            "category": "Pruebas Hormonales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "T4 libre",
+                    "result_type": "numerico",
+                    "unit": "ng/dL",
+                    "min": 0.8,
+                    "max": 1.8
+                }
+            ]
+        },
+        {
+            "code": "HOR-06",
+            "name": "FSH",
+            "category": "Pruebas Hormonales",
+            "preparation": "Mujeres: indicar el día del ciclo. El rango de mujeres es de la fase folicular.",
+            "parameters": [
+                {
+                    "name": "FSH",
+                    "result_type": "numerico",
+                    "unit": "mUI/mL",
+                    "min": 1.5,
+                    "max": 12.4,
+                    "female_min": 3.5,
+                    "female_max": 12.5
+                }
+            ]
+        },
+        {
+            "code": "HOR-07",
+            "name": "LH",
+            "category": "Pruebas Hormonales",
+            "preparation": "Mujeres: indicar el día del ciclo. El rango de mujeres es de la fase folicular.",
+            "parameters": [
+                {
+                    "name": "LH",
+                    "result_type": "numerico",
+                    "unit": "mUI/mL",
+                    "min": 1.7,
+                    "max": 8.6,
+                    "female_min": 2.4,
+                    "female_max": 12.6
+                }
+            ]
+        },
+        {
+            "code": "HOR-08",
+            "name": "Prolactina",
+            "category": "Pruebas Hormonales",
+            "preparation": "Ayuno de 8 horas. Tomar la muestra 2 a 3 horas después de despertar, en reposo.",
+            "parameters": [
+                {
+                    "name": "Prolactina",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": 4.0,
+                    "max": 15.2,
+                    "female_min": 4.8,
+                    "female_max": 23.3
+                }
+            ]
+        },
+        {
+            "code": "HOR-09",
+            "name": "Progesterona",
+            "category": "Pruebas Hormonales",
+            "preparation": "Mujeres: tomar el día 21 del ciclo. El rango de mujeres es de la fase lútea.",
+            "parameters": [
+                {
+                    "name": "Progesterona",
+                    "result_type": "numerico",
+                    "unit": "ng/mL",
+                    "min": 0.2,
+                    "max": 1.4,
+                    "female_min": 1.7,
+                    "female_max": 27
+                }
+            ]
+        },
+        {
+            "code": "HOR-10",
+            "name": "Estradiol",
+            "category": "Pruebas Hormonales",
+            "preparation": "Mujeres: indicar el día del ciclo. El rango de mujeres es de la fase folicular.",
+            "parameters": [
+                {
+                    "name": "Estradiol",
+                    "result_type": "numerico",
+                    "unit": "pg/mL",
+                    "min": 7.6,
+                    "max": 42.6,
+                    "female_min": 12.5,
+                    "female_max": 166
+                }
+            ]
+        },
+        {
+            "code": "HOR-11",
+            "name": "Estrógenos totales",
+            "category": "Pruebas Hormonales",
+            "preparation": "Mujeres: indicar el día del ciclo. El rango de mujeres es de la fase folicular.",
+            "parameters": [
+                {
+                    "name": "Estrógenos totales",
+                    "result_type": "numerico",
+                    "unit": "pg/mL",
+                    "min": 20,
+                    "max": 80,
+                    "female_min": 60,
+                    "female_max": 400
+                }
+            ]
+        },
+        {
+            "code": "HOR-12",
+            "name": "Testosterona total",
+            "category": "Pruebas Hormonales",
+            "preparation": "Muestra de la mañana (antes de las 10:00 a. m.).",
+            "parameters": [
+                {
+                    "name": "Testosterona total",
+                    "result_type": "numerico",
+                    "unit": "ng/dL",
+                    "min": 264,
+                    "max": 916,
+                    "female_min": 8,
+                    "female_max": 48
+                }
+            ]
+        },
+        {
+            "code": "HOR-13",
+            "name": "DHEA-S",
+            "category": "Pruebas Hormonales",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "DHEA-S",
+                    "result_type": "numerico",
+                    "unit": "µg/dL",
+                    "min": 80,
+                    "max": 560,
+                    "female_min": 35,
+                    "female_max": 430
+                }
+            ]
+        },
+        {
+            "code": "ALE-01",
+            "name": "IgA",
+            "category": "Alergia",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "IgA",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 70,
+                    "max": 400
+                }
+            ]
+        },
+        {
+            "code": "ALE-02",
+            "name": "IgE total",
+            "category": "Alergia",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "IgE total",
+                    "result_type": "numerico",
+                    "unit": "UI/mL",
+                    "min": null,
+                    "max": 100
+                }
+            ]
+        },
+        {
+            "code": "ALE-03",
+            "name": "IgG",
+            "category": "Alergia",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "IgG",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 700,
+                    "max": 1600
+                }
+            ]
+        },
+        {
+            "code": "ALE-04",
+            "name": "IgM",
+            "category": "Alergia",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "IgM",
+                    "result_type": "numerico",
+                    "unit": "mg/dL",
+                    "min": 40,
+                    "max": 230
+                }
+            ]
+        },
+        {
+            "code": "ORI-01",
+            "name": "Microalbúmina en orina",
+            "category": "Orina",
+            "preparation": "Primera orina de la mañana en frasco estéril.",
+            "parameters": [
+                {
+                    "name": "Relación albúmina / creatinina",
+                    "result_type": "numerico",
+                    "unit": "mg/g",
+                    "min": null,
+                    "max": 30
+                }
+            ]
+        },
+        {
+            "code": "ORI-02",
+            "name": "Proteína de Bence Jones",
+            "category": "Orina",
+            "preparation": "Primera orina de la mañana en frasco estéril.",
+            "parameters": [
+                {
+                    "name": "Proteína de Bence Jones",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "ORI-03",
+            "name": "Electrolitos en orina de 24 horas",
+            "category": "Orina",
+            "preparation": "Recolectar toda la orina de 24 horas: desechar la primera orina de la mañana y desde ahí guardar todas en el envase, incluida la primera del día siguiente. Mantener refrigerada.",
+            "parameters": [
+                {
+                    "name": "Sodio",
+                    "result_type": "numerico",
+                    "unit": "mmol/24 h",
+                    "min": 40,
+                    "max": 220
+                },
+                {
+                    "name": "Potasio",
+                    "result_type": "numerico",
+                    "unit": "mmol/24 h",
+                    "min": 25,
+                    "max": 125
+                },
+                {
+                    "name": "Cloro",
+                    "result_type": "numerico",
+                    "unit": "mmol/24 h",
+                    "min": 110,
+                    "max": 250
+                }
+            ]
+        },
+        {
+            "code": "ORI-04",
+            "name": "Calcio en orina de 24 horas",
+            "category": "Orina",
+            "preparation": "Recolectar toda la orina de 24 horas: desechar la primera orina de la mañana y desde ahí guardar todas en el envase, incluida la primera del día siguiente. Mantener refrigerada.",
+            "parameters": [
+                {
+                    "name": "Calcio en orina de 24 horas",
+                    "result_type": "numerico",
+                    "unit": "mg/24 h",
+                    "min": 100,
+                    "max": 300
+                }
+            ]
+        },
+        {
+            "code": "ORI-05",
+            "name": "Ácido úrico en orina de 24 horas",
+            "category": "Orina",
+            "preparation": "Recolectar toda la orina de 24 horas: desechar la primera orina de la mañana y desde ahí guardar todas en el envase, incluida la primera del día siguiente. Mantener refrigerada.",
+            "parameters": [
+                {
+                    "name": "Ácido úrico en orina de 24 horas",
+                    "result_type": "numerico",
+                    "unit": "mg/24 h",
+                    "min": 250,
+                    "max": 750
+                }
+            ]
+        },
+        {
+            "code": "ORI-06",
+            "name": "Depuración de creatinina",
+            "category": "Orina",
+            "preparation": "Recolectar toda la orina de 24 horas: desechar la primera orina de la mañana y desde ahí guardar todas en el envase, incluida la primera del día siguiente. Mantener refrigerada. El mismo día se toma una muestra de sangre.",
+            "parameters": [
+                {
+                    "name": "Depuración de creatinina",
+                    "result_type": "numerico",
+                    "unit": "mL/min",
+                    "min": 97,
+                    "max": 137,
+                    "female_min": 88,
+                    "female_max": 128
+                },
+                {
+                    "name": "Creatinina en orina",
+                    "result_type": "numerico",
+                    "unit": "mg/24 h",
+                    "min": 1000,
+                    "max": 2000,
+                    "female_min": 800,
+                    "female_max": 1800
+                },
+                {
+                    "name": "Volumen urinario",
+                    "result_type": "numerico",
+                    "unit": "mL/24 h",
+                    "min": 800,
+                    "max": 2000
+                }
+            ]
+        },
+        {
+            "code": "ORI-07",
+            "name": "Proteínas en orina de 24 horas",
+            "category": "Orina",
+            "preparation": "Recolectar toda la orina de 24 horas: desechar la primera orina de la mañana y desde ahí guardar todas en el envase, incluida la primera del día siguiente. Mantener refrigerada.",
+            "parameters": [
+                {
+                    "name": "Proteínas en orina de 24 horas",
+                    "result_type": "numerico",
+                    "unit": "mg/24 h",
+                    "min": null,
+                    "max": 150
+                }
+            ]
+        }
+    ]
+}

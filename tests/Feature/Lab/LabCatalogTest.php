@@ -139,3 +139,27 @@ test('the lab catalog migration can be rolled back', function () {
     $this->artisan('migrate', ['--path' => $path, '--force' => true])->assertSuccessful();
     expect(Schema::hasTable('lab_test_parameters'))->toBeTrue();
 });
+
+test('a parameter with only a maximum or only a minimum is saved', function () {
+    $this->actingAs($this->admin)
+        ->post('/admin/analisis', labTestPayload([
+            'code' => '107', 'name' => 'PCR',
+            'parameters' => [
+                ['name' => 'PCR', 'result_type' => 'numerico', 'unit' => 'mg/L', 'min' => null, 'max' => 6],
+                ['name' => 'HDL', 'result_type' => 'numerico', 'unit' => 'mg/dL', 'min' => 40, 'max' => null, 'female_min' => 50, 'female_max' => null],
+            ],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $parameters = LabTest::sole()->parameters;
+    expect($parameters[0]->referenceText())->toBe('Hasta 6 mg/L')
+        ->and($parameters[1]->referenceText())->toBe('H: Desde 40 · M: Desde 50 mg/dL');
+
+    // Both bounds still must be in order
+    $this->actingAs($this->admin)
+        ->post('/admin/analisis', labTestPayload([
+            'code' => '108', 'name' => 'Otro',
+            'parameters' => [['name' => 'X', 'result_type' => 'numerico', 'min' => 10, 'max' => 5]],
+        ]))
+        ->assertSessionHasErrors(['parameters.0.max']);
+});
