@@ -1,13 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { format } from 'date-fns';
-import { Plus, Search, Tags } from 'lucide-react';
+import { Ban, Pencil, Plus, Search, Tags } from 'lucide-react';
 import CategoriesDialog from '@/components/catalog/CategoriesDialog';
 import { parseDateOnly } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import * as cats from '@/routes/gastos/categorias';
 import ExpenseDialog from './components/ExpenseDialog';
-import type { ExpenseFilters, GastosProps, PaymentMethod } from './types';
+import VoidExpenseDialog from './components/VoidExpenseDialog';
+import type {
+    ExpenseFilters,
+    ExpenseRow,
+    GastosProps,
+    PaymentMethod,
+} from './types';
 
 const control =
     'h-9 rounded-[10px] border border-input-border bg-white px-2 text-[13px] outline-none focus:border-primary';
@@ -39,6 +45,8 @@ export default function GastosIndex({
 }: GastosProps) {
     const [adding, setAdding] = useState(false);
     const [managing, setManaging] = useState(false);
+    const [editing, setEditing] = useState<ExpenseRow | null>(null);
+    const [voiding, setVoiding] = useState<ExpenseRow | null>(null);
     const [search, setSearch] = useState(filters.q);
     // Caja pays cash from its own open shift
     const canAdd = can_manage || cash !== null;
@@ -220,13 +228,16 @@ export default function GastosIndex({
                             <th className="px-4 py-3 font-semibold">
                                 Registró
                             </th>
+                            <th className="px-4 py-3">
+                                <span className="sr-only">Acciones</span>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
                         {expenses.length === 0 && (
                             <tr>
                                 <td
-                                    colSpan={6}
+                                    colSpan={7}
                                     className="px-4 py-10 text-center text-muted"
                                 >
                                     No hay gastos en este periodo.
@@ -236,7 +247,7 @@ export default function GastosIndex({
                         {expenses.map((e) => (
                             <tr
                                 key={e.id}
-                                className="border-b border-divider last:border-b-0"
+                                className={`border-b border-divider last:border-b-0 ${e.voided ? 'text-muted' : ''}`}
                             >
                                 <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                                     {format(
@@ -248,7 +259,13 @@ export default function GastosIndex({
                                     {e.category}
                                 </td>
                                 <td className="px-4 py-3">
-                                    <div className="font-medium text-text-heading">
+                                    <div
+                                        className={
+                                            e.voided
+                                                ? 'font-medium line-through'
+                                                : 'font-medium text-text-heading'
+                                        }
+                                    >
                                         {e.description}
                                     </div>
                                     {(e.payee || e.reference) && (
@@ -258,15 +275,49 @@ export default function GastosIndex({
                                                 .join(' · ')}
                                         </div>
                                     )}
+                                    {e.voided && (
+                                        <div className="mt-1 text-[12px] text-error">
+                                            <span className="mr-1 rounded bg-error-bg px-1.5 py-0.5 font-semibold">
+                                                Anulado
+                                            </span>
+                                            {e.void_reason}
+                                        </div>
+                                    )}
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap">
                                     {methods[e.payment_method]}
                                 </td>
-                                <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                                <td
+                                    className={`px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums ${e.voided ? 'line-through' : ''}`}
+                                >
                                     {formatMoney(e.amount)}
                                 </td>
                                 <td className="px-4 py-3 text-text-secondary">
                                     {e.created_by}
+                                </td>
+                                <td className="px-2 py-3 text-right whitespace-nowrap">
+                                    {e.can_edit && (
+                                        <button
+                                            type="button"
+                                            aria-label={`Editar ${e.description}`}
+                                            title="Editar"
+                                            onClick={() => setEditing(e)}
+                                            className="rounded-md p-1.5 text-text-secondary hover:bg-app-bg hover:text-primary"
+                                        >
+                                            <Pencil className="size-4" />
+                                        </button>
+                                    )}
+                                    {e.can_void && (
+                                        <button
+                                            type="button"
+                                            aria-label={`Anular ${e.description}`}
+                                            title="Anular"
+                                            onClick={() => setVoiding(e)}
+                                            className="rounded-md p-1.5 text-text-secondary hover:bg-error-bg hover:text-error"
+                                        >
+                                            <Ban className="size-4" />
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         ))}
@@ -284,6 +335,26 @@ export default function GastosIndex({
                     canManage={can_manage}
                     cash={cash}
                     today={today}
+                />
+            )}
+            {editing && (
+                <ExpenseDialog
+                    key={editing.id}
+                    open
+                    onOpenChange={(open) => !open && setEditing(null)}
+                    editing={editing}
+                    categories={categories}
+                    suppliers={suppliers}
+                    methods={methods}
+                    canManage={can_manage}
+                    cash={cash}
+                    today={today}
+                />
+            )}
+            {voiding && (
+                <VoidExpenseDialog
+                    expense={voiding}
+                    onClose={() => setVoiding(null)}
                 />
             )}
             {can_manage && (

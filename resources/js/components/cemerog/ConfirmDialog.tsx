@@ -23,6 +23,8 @@ interface ConfirmDialogProps {
     variant?: 'default' | 'destructive';
     onConfirm: () => void;
     isLoading?: boolean;
+    /** E.g. until a required reason is written */
+    confirmDisabled?: boolean;
     children?: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export default function ConfirmDialog({
     variant = 'default',
     onConfirm,
     isLoading = false,
+    confirmDisabled = false,
     children,
 }: ConfirmDialogProps) {
     return (
@@ -65,7 +68,7 @@ export default function ConfirmDialog({
                                 : 'default'
                         }
                         onClick={onConfirm}
-                        disabled={isLoading}
+                        disabled={isLoading || confirmDisabled}
                         className={
                             variant === 'default'
                                 ? 'bg-primary hover:bg-primary-hover'

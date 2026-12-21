@@ -62,6 +62,24 @@ class Expense extends Model
         return $this->supplier !== null ? $this->supplier->name : $this->payee;
     }
 
+    /** Fixed the same day by whoever recorded it; later, by the administrator */
+    public function canBeEditedBy(User $user): bool
+    {
+        return $user->can('gastos.administrar') || ($this->created_by === $user->id && $this->created_at->isToday());
+    }
+
+    /** Cash already left the register: its amount is fixed (void it and record it again) */
+    public function amountEditableBy(User $user): bool
+    {
+        return $this->payment_method !== 'efectivo' && $user->can('gastos.administrar');
+    }
+
+    /** @return BelongsTo<CashWithdrawal, $this> */
+    public function withdrawal(): BelongsTo
+    {
+        return $this->belongsTo(CashWithdrawal::class, 'cash_withdrawal_id');
+    }
+
     /** @return BelongsTo<ExpenseCategory, $this> */
     public function category(): BelongsTo
     {

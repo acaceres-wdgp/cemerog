@@ -4,14 +4,22 @@ export type ExpenseRow = {
     id: number;
     spent_on: string;
     category: string;
+    category_id: number;
     description: string;
     amount: number;
     payment_method: PaymentMethod;
     payee: string | null;
+    supplier_id: number | null;
     reference: string | null;
     note: string | null;
     created_by: string;
     voided: boolean;
+    void_reason: string | null;
+    /** Its creator the same day, or the administrator */
+    can_edit: boolean;
+    can_void: boolean;
+    /** Not cash, and the user manages expenses: amount and date */
+    amount_editable: boolean;
 };
 
 export type ExpenseFilters = {

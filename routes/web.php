@@ -302,6 +302,8 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::prefix('/gastos')->middleware('permission:module.gastos.access')->group(function () {
         Route::get('/', [ExpenseController::class, 'index'])->name('gastos');
         Route::post('/', [ExpenseController::class, 'store'])->name('gastos.store');
+        Route::put('/{expense}', [ExpenseController::class, 'update'])->name('gastos.update');
+        Route::post('/{expense}/anular', [ExpenseController::class, 'void'])->middleware('permission:gastos.administrar')->name('gastos.void');
         Route::middleware('permission:gastos.administrar')->prefix('/categorias')->group(function () {
             Route::post('/', [ExpenseCategoryController::class, 'store'])->name('gastos.categorias.store');
             Route::put('/{category}', [ExpenseCategoryController::class, 'update'])->name('gastos.categorias.update');
