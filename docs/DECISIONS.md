@@ -656,3 +656,16 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - `cemerog:import-lab-catalog` los carga sin precio, salta lo que ya existe y crea las categorías que falten.
 
 **Consecuencias:** se corre una vez en producción (ver `DEPLOYMENT.md`). Con más de 6 categorías, el catálogo filtra con una lista en vez de pestañas.
+
+## ADR-035: Módulo de gastos
+
+**Contexto:** la clínica solo tenía el retiro de caja (monto y motivo) para registrar lo que paga. Quiere un módulo de gastos, sin impuestos por ahora (ni NCF, ni ITBIS, ni 606), sin comprobante adjunto y sin cuentas por pagar: todo gasto se registra ya pagado.
+
+**Decisión:**
+
+- `expense_categories` (con 10 categorías iniciales que la clínica puede renombrar, ordenar, agregar y eliminar si no tienen gastos) y `expenses`: fecha, categoría, descripción, monto en centavos, forma de pago (efectivo de caja, transferencia, cheque, tarjeta), suplidor de la lista o nombre libre, referencia y nota. Las columnas de anulación quedan listas para el siguiente PR.
+- **Efectivo de caja:** el gasto es de hoy y crea un retiro en el turno abierto del usuario (o en cualquiera, si es administrador), con el motivo «Gasto · categoría · descripción». Así el cuadre ya lo descuenta, sin registrarlo dos veces, y no se puede gastar más del efectivo disponible.
+- **Permisos:** `module.gastos.access` (administrador, caja, secretaria) y `gastos.administrar` (administrador): otras formas de pago, fechas pasadas y categorías. Sin él solo se registra efectivo del propio turno.
+- Medicamentos e insumos siguen entrando por Entrada de mercancía.
+
+**Consecuencias:** al desplegar hay que correr `cemerog:sync-permissions` para crear los permisos nuevos.
