@@ -145,6 +145,13 @@ export const NAV_GROUPS: NavGroup[] = [
                 href: '/cuadre-de-caja',
                 permission: 'module.cuadre.access',
             },
+            {
+                key: 'gastos',
+                label: 'Gastos',
+                icon: 'HandCoins',
+                href: '/gastos',
+                permission: 'module.gastos.access',
+            },
         ],
     },
     {

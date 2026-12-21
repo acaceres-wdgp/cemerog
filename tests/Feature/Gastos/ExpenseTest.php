@@ -54,6 +54,19 @@ test('the initial categories come with the module', function () {
     ]);
 });
 
+test('the administrator, caja and the secretary see Gastos; a doctor does not', function () {
+    $this->actingAs($this->admin)->get('/gastos')->assertOk()
+        ->assertInertia(fn ($page) => $page->component('gastos/index')->where('can_manage', true));
+    $this->actingAs($this->cajero)->get('/gastos')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can_manage', false));
+
+    $secretaria = User::factory()->create();
+    $secretaria->assignRole('secretaria');
+    $this->actingAs($secretaria)->get('/gastos')->assertOk();
+
+    $this->actingAs($this->medico)->get('/gastos')->assertForbidden();
+});
+
 test('a cash expense is a withdrawal of the open shift', function () {
     $shift = openShiftFor($this->cajero);
 
@@ -136,6 +149,40 @@ test('the expense needs category, description, amount and a known payment method
 
     $this->actingAs($this->admin)->post('/gastos', expensePayload(['spent_on' => today()->addDay()->toDateString()]))
         ->assertSessionHasErrors(['spent_on']);
+});
+
+test('the list filters by dates, category, method and text, with totals', function () {
+    $make = fn (array $a) => Expense::create([
+        'spent_on' => today()->toDateString(), 'expense_category_id' => $this->limpieza->id, 'description' => 'x',
+        'amount' => 1000, 'payment_method' => 'transferencia', 'created_by' => $this->admin->id, ...$a,
+    ]);
+    $make(['description' => 'Cloro', 'amount' => 50000, 'payment_method' => 'efectivo']);
+    $make(['description' => 'Luz diciembre', 'amount' => 1200000, 'expense_category_id' => $this->luz->id, 'reference' => 'TRF-1']);
+    $make(['description' => 'Luz noviembre', 'amount' => 1100000, 'expense_category_id' => $this->luz->id, 'spent_on' => today()->subMonth()->toDateString()]);
+
+    // Default: this month
+    $this->actingAs($this->admin)->get('/gastos')
+        ->assertInertia(fn ($page) => $page
+            ->has('expenses', 2)
+            ->where('expenses.0.description', 'Luz diciembre')
+            ->where('expenses.0.category', 'Servicios (luz, agua, teléfono, internet)')
+            ->where('expenses.0.payment_method', 'transferencia')
+            ->where('totals.total', 1250000)
+            ->where('totals.by_method.efectivo', 50000)
+            ->where('totals.by_method.transferencia', 1200000)
+            ->where('filters.desde', today()->startOfMonth()->toDateString())
+            ->where('today', today()->toDateString()));
+
+    $this->actingAs($this->admin)->get('/gastos?'.http_build_query([
+        'desde' => today()->subMonths(2)->toDateString(), 'hasta' => today()->toDateString(),
+        'categoria' => $this->luz->id, 'q' => 'luz',
+    ]))->assertInertia(fn ($page) => $page->has('expenses', 2)->where('totals.total', 2300000));
+
+    $this->actingAs($this->admin)->get('/gastos?metodo=efectivo')
+        ->assertInertia(fn ($page) => $page->has('expenses', 1)->where('expenses.0.description', 'Cloro'));
+
+    $this->actingAs($this->admin)->get('/gastos?q=TRF-1')
+        ->assertInertia(fn ($page) => $page->has('expenses', 1));
 });
 
 test('the administrator manages the categories; one in use is not deleted', function () {

@@ -300,6 +300,7 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
 
     // Caja › Gastos: caja records cash from its shift; categories need gastos.administrar
     Route::prefix('/gastos')->middleware('permission:module.gastos.access')->group(function () {
+        Route::get('/', [ExpenseController::class, 'index'])->name('gastos');
         Route::post('/', [ExpenseController::class, 'store'])->name('gastos.store');
         Route::middleware('permission:gastos.administrar')->prefix('/categorias')->group(function () {
             Route::post('/', [ExpenseCategoryController::class, 'store'])->name('gastos.categorias.store');
