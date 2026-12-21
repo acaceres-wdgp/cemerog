@@ -21,7 +21,7 @@ class RolesAndPermissionsSeeder extends Seeder
             // (admin + medico roles) gets it via the medico role. See ADR-015.
             'inicio', 'tablero', 'pacientes', 'registro', 'citas', 'emergencia',
             'internamiento', 'cirugia', 'lab', 'img', 'impresos',
-            'caja', 'cxc', 'cuadre', 'almacen', 'entrada',
+            'caja', 'cxc', 'cuadre', 'gastos', 'almacen', 'entrada',
             'admin', 'doctores', 'analisis', 'imgcat', 'habs', 'tema',
         ],
         'medico' => [
@@ -34,7 +34,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // The secretary also bills and runs the single cash register
         'secretaria' => [
             'inicio', 'tablero', 'pacientes', 'registro', 'citas', 'impresos',
-            'caja', 'cxc', 'cuadre',
+            'caja', 'cxc', 'cuadre', 'gastos',
         ],
         'bioanalista' => [
             'lab', 'impresos',
@@ -43,7 +43,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'img',
         ],
         'caja' => [
-            'inicio', 'tablero', 'caja', 'cxc', 'cuadre', 'impresos',
+            'inicio', 'tablero', 'caja', 'cxc', 'cuadre', 'gastos', 'impresos',
         ],
         'almacen' => [
             'almacen', 'entrada',
@@ -59,6 +59,9 @@ class RolesAndPermissionsSeeder extends Seeder
     public const ACTION_PERMISSIONS = [
         // Close by hand an account stuck open on an earlier day (bill or void it)
         'caja.cerrar-cuentas' => ['administrador'],
+        // Gastos of any payment method and date, and their categories (the
+        // rest of Gastos only records cash from their own shift, today)
+        'gastos.administrar' => ['administrador'],
     ];
 
     /**

@@ -25,6 +25,8 @@ use App\Http\Controllers\Modules\EmergencyCareController;
 use App\Http\Controllers\Modules\EmergencyConfigController;
 use App\Http\Controllers\Modules\EmergencyInstructionController;
 use App\Http\Controllers\Modules\EntradaController;
+use App\Http\Controllers\Modules\ExpenseCategoryController;
+use App\Http\Controllers\Modules\ExpenseController;
 use App\Http\Controllers\Modules\FacturasController;
 use App\Http\Controllers\Modules\HabsController;
 use App\Http\Controllers\Modules\ImgcatController;
@@ -295,6 +297,18 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::get('/cuadre-de-caja/turnos/{shift}/reporte', [CuadreController::class, 'report'])
         ->middleware('permission:module.cuadre.access')
         ->name('cuadre.report');
+
+    // Caja › Gastos: caja records cash from its shift; categories need gastos.administrar
+    Route::prefix('/gastos')->middleware('permission:module.gastos.access')->group(function () {
+        Route::get('/', [ExpenseController::class, 'index'])->name('gastos');
+        Route::post('/', [ExpenseController::class, 'store'])->name('gastos.store');
+        Route::middleware('permission:gastos.administrar')->prefix('/categorias')->group(function () {
+            Route::post('/', [ExpenseCategoryController::class, 'store'])->name('gastos.categorias.store');
+            Route::put('/{category}', [ExpenseCategoryController::class, 'update'])->name('gastos.categorias.update');
+            Route::post('/{category}/mover', [ExpenseCategoryController::class, 'move'])->name('gastos.categorias.move');
+            Route::delete('/{category}', [ExpenseCategoryController::class, 'destroy'])->name('gastos.categorias.destroy');
+        });
+    });
 
     // Laboratorio: cancel an order (Consulta, Emergencia or Laboratorio)
     Route::post('/laboratorio/ordenes/{order}/cancelar', [LabOrderController::class, 'cancel'])->name('lab.orders.cancel');
