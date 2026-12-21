@@ -11,6 +11,7 @@
         "Pruebas Virales",
         "Pruebas Hormonales",
         "Alergia",
+        "H. Pylori",
         "Orina"
     ],
     "tests": [
@@ -2220,6 +2221,58 @@
                     "unit": "mg/dL",
                     "min": 40,
                     "max": 230
+                }
+            ]
+        },
+        {
+            "code": "HP-01",
+            "name": "Test de aliento (H. pylori)",
+            "category": "H. Pylori",
+            "preparation": "Ayuno de 6 horas. No tomar antibióticos ni bismuto en las 4 semanas anteriores, ni omeprazol o similares en las 2 semanas anteriores.",
+            "parameters": [
+                {
+                    "name": "Test de aliento (H. pylori)",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "HP-02",
+            "name": "H. pylori IgA",
+            "category": "H. Pylori",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "H. pylori IgA",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "HP-03",
+            "name": "H. pylori IgG",
+            "category": "H. Pylori",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "H. pylori IgG",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
+                }
+            ]
+        },
+        {
+            "code": "HP-04",
+            "name": "H. pylori IgM",
+            "category": "H. Pylori",
+            "preparation": "No requiere ayuno.",
+            "parameters": [
+                {
+                    "name": "H. pylori IgM",
+                    "result_type": "texto",
+                    "normal_text": "NEGATIVO"
                 }
             ]
         },
