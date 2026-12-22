@@ -671,3 +671,16 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - Medicamentos e insumos siguen entrando por Entrada de mercancía.
 
 **Consecuencias:** al desplegar hay que correr `cemerog:sync-permissions` para crear los permisos nuevos.
+
+## ADR-036: Persona sin registro para «Solo análisis»
+
+**Contexto:** quien viene de afuera solo a hacerse análisis o imágenes no quiere (ni necesita) registrarse como paciente con cédula, teléfono y fecha de nacimiento. La clínica pide poner solo el nombre y la edad.
+
+**Decisión:**
+
+- En Registro › «Solo análisis o imágenes» hay un modo **«Persona sin registro»**: nombre, edad y sexo (el sexo elige el rango de referencia de mujer en los resultados, ADR de rangos por sexo).
+- Por dentro es un paciente marcado `is_walk_in`, con documento «no tiene» (código generado), el nombre completo en `first_names` y la fecha de nacimiento calculada desde la edad (hoy menos los años). Así la orden, la factura, la caja, el cuadre, los resultados y el portal funcionan igual, sin hacer opcional `patient_id` en todas esas tablas.
+- Es **solo para esa orden**: `Patient::registered()` la deja fuera del listado de Pacientes, de la búsqueda de pacientes (Registro, Citas, Consulta, Emergencia…) y de la búsqueda por documento. Si vuelve, se escribe de nuevo. Laboratorio e Imágenes sí encuentran sus órdenes por el nombre.
+- No se permite para consulta ni emergencia: esas registran al paciente.
+
+**Consecuencias:** la edad es la que dijo la persona; su fecha de nacimiento es aproximada. Si un día pasa a consulta, se registra como paciente nuevo.

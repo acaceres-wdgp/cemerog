@@ -34,7 +34,8 @@ class SearchPatients
             return collect();
         }
 
-        return $this->applyTo(Patient::query(), $q)
+        // Those who came only for an order without registering are not searched
+        return $this->applyTo(Patient::query()->registered(), $q)
             ->orderBy('last_names')
             ->orderBy('first_names')
             ->limit($limit)

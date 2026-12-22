@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Pii;
 use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $last_names
  * @property Carbon|null $birth_date
  * @property bool $profile_incomplete
+ * @property bool $is_walk_in Came only for analyses or imaging, with name, age and sex
  * @property string $sex
  * @property string|null $phone Decrypted on read; encrypted on write.
  * @property string|null $phone_hash HMAC-SHA256 of digits-only phone number.
@@ -50,6 +52,7 @@ use Illuminate\Support\Facades\Storage;
     'blood_type',
     'allergies',
     'profile_incomplete',
+    'is_walk_in',
     'emergency_contact_name',
     'emergency_contact_phone',
     'photo_path',
@@ -80,6 +83,7 @@ class Patient extends Model
         return [
             'birth_date' => 'date',
             'profile_incomplete' => 'boolean',
+            'is_walk_in' => 'boolean',
             'email' => 'encrypted', // uses Crypt::encryptString via the cast — no Attribute conflict
         ];
     }
@@ -124,9 +128,21 @@ class Patient extends Model
         );
     }
 
+    /**
+     * Registered patients: not the people who came only for analyses or
+     * imaging without registering (they are only for that order).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeRegistered(Builder $query): void
+    {
+        $query->where('is_walk_in', false);
+    }
+
     public function getFullNameAttribute(): string
     {
-        return "{$this->first_names} {$this->last_names}";
+        // A person without registration has the whole name in first_names
+        return trim("{$this->first_names} {$this->last_names}");
     }
 
     public function getInitialsAttribute(): string

@@ -16,12 +16,23 @@ class RegisterArrivalRequest extends FormRequest
         return $this->user()->can('module.registro.access');
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('walk_in_name'))) {
+            $this->merge(['walk_in_name' => trim($this->input('walk_in_name'))]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         $patientId = $this->input('patient_id');
+
+        if ($this->boolean('walk_in')) {
+            return $this->walkInRules();
+        }
 
         return [
             // ── Patient identity ──────────────────────────────────────────────
@@ -67,7 +78,39 @@ class RegisterArrivalRequest extends FormRequest
             'cubicle_id' => ['required_if:attention_type,emergencia', 'nullable', 'integer', 'exists:emergency_cubicles,id'],
             'appointment_id' => ['nullable', 'integer', 'exists:appointments,id'],
 
-            // ── Only analyses or imaging (walk-in orders, no consulta) ─────────
+            ...$this->studyRules(),
+        ];
+    }
+
+    /**
+     * Someone from outside only for analyses or imaging: name, age and sex.
+     *
+     * @return array<string, mixed>
+     */
+    private function walkInRules(): array
+    {
+        return [
+            'walk_in' => [function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($this->input('attention_type') !== 'analisis') {
+                    $fail('Sin registro solo se atiende «Solo análisis».');
+                }
+            }],
+            'walk_in_name' => ['required', 'string', 'max:100'],
+            'walk_in_age' => ['required', 'integer', 'min:0', 'max:120'],
+            'sex' => ['required', 'string', Rule::in(['M', 'F'])],
+            'attention_type' => ['required', 'string', Rule::in(['consulta', 'analisis', 'emergencia'])],
+            ...$this->studyRules(),
+        ];
+    }
+
+    /**
+     * Only analyses or imaging (walk-in orders, no consulta)
+     *
+     * @return array<string, mixed>
+     */
+    private function studyRules(): array
+    {
+        return [
             'lab_test_ids' => [
                 Rule::requiredIf(fn (): bool => $this->input('attention_type') === 'analisis'
                     && empty($this->input('imaging_study_ids'))),
@@ -86,6 +129,10 @@ class RegisterArrivalRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'walk_in_name.required' => 'Escribe el nombre.',
+            'walk_in_age.required' => 'Escribe la edad.',
+            'walk_in_age.max' => 'La edad no puede pasar de 120 años.',
+            'sex.required' => 'Elige el sexo.',
             'doctor_id.required_if' => 'Elige el médico que atiende.',
             'notes.required_if' => 'Indica el motivo de la emergencia.',
             'cubicle_id.required_if' => 'Elige un cubículo libre.',
