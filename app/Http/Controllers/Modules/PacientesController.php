@@ -26,7 +26,7 @@ class PacientesController extends Controller
         $today = Carbon::today('America/Santo_Domingo')->toDateString();
 
         // ── Base query (search only, no filter) ───────────────────────────────────
-        $baseQuery = Patient::query();
+        $baseQuery = Patient::query()->registered();
 
         (new SearchPatients)->applyTo($baseQuery, $q);
 
@@ -205,7 +205,7 @@ class PacientesController extends Controller
 
         $hash = Pii::documentHash($tipo, $raw);
 
-        $patient = Patient::where('document_number_hash', $hash)->first();
+        $patient = Patient::registered()->where('document_number_hash', $hash)->first();
 
         if ($patient === null) {
             return response()->make('null', 200, ['Content-Type' => 'application/json']);

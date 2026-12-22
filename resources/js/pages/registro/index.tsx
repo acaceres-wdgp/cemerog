@@ -18,6 +18,7 @@ import {
     StudiesSummary,
 } from './components/StudiesAttention';
 import ExistingPatientSearch from './components/ExistingPatientSearch';
+import WalkInPersonCard from './components/WalkInPersonCard';
 import EmergencyFields, {
     type FreeCubicle,
 } from './components/EmergencyFields';
@@ -143,6 +144,10 @@ export default function RegistroIndex({
         imaging_study_ids: [] as number[],
         external_doctor: '',
         cubicle_id: '' as number | string,
+        // «Solo análisis» for someone from outside: only name, age and sex
+        walk_in: false,
+        walk_in_name: '',
+        walk_in_age: '',
     });
     const errors = rawErrors as FormErrors;
 
@@ -233,8 +238,13 @@ export default function RegistroIndex({
         imaging: data.imaging_study_ids,
     };
     const isEmergency = data.attention_type === 'emergencia';
+    const walkIn = mode === 'new' && isStudies && !!data.walk_in;
     const isFormValid = isStudies
-        ? studies.lab.length + studies.imaging.length > 0
+        ? studies.lab.length + studies.imaging.length > 0 &&
+          (!walkIn ||
+              (data.walk_in_name.trim() !== '' &&
+                  data.walk_in_age !== '' &&
+                  data.sex !== ''))
         : isEmergency
           ? !!data.doctor_id && !!data.cubicle_id && data.notes.trim() !== ''
           : !!data.doctor_id;
@@ -261,7 +271,33 @@ export default function RegistroIndex({
                         : 'Crea una nueva atención para este paciente.'}
                 </p>
 
-                {mode === 'new' && <ExistingPatientSearch tipo={tipo} />}
+                {mode === 'new' && isStudies && (
+                    <div
+                        role="radiogroup"
+                        aria-label="¿Quién viene?"
+                        className="inline-flex self-start rounded-[10px] border border-card-border bg-white p-0.5 text-[13px]"
+                    >
+                        {[
+                            { value: false, label: 'Paciente' },
+                            { value: true, label: 'Persona sin registro' },
+                        ].map((opt) => (
+                            <button
+                                key={opt.label}
+                                type="button"
+                                role="radio"
+                                aria-checked={walkIn === opt.value}
+                                onClick={() => setData('walk_in', opt.value)}
+                                className="h-8 cursor-pointer rounded-[8px] px-3 font-medium text-text-secondary aria-checked:bg-accent-bg aria-checked:text-primary"
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {mode === 'new' && !walkIn && (
+                    <ExistingPatientSearch tipo={tipo} />
+                )}
 
                 {/* Main grid */}
                 <div className="flex flex-wrap items-start gap-4">
@@ -272,135 +308,456 @@ export default function RegistroIndex({
                         style={{ flex: '1.6 1 560px' }}
                     >
                         {/* Card 1: Datos del paciente */}
-                        <Panel
-                            title="Datos del paciente"
-                            description="Los campos con * son obligatorios."
-                            noPadding
-                        >
-                            {/* Banners */}
-                            {mode === 'existing' && initialPatient && (
-                                <div className="flex flex-col gap-3 border-b border-divider px-5 py-4">
-                                    <div className="flex items-start gap-3 rounded-xl border border-success-border bg-accent-bg px-4 py-3 text-[13px] text-success-fg">
-                                        <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                                        <div className="flex-1">
-                                            <strong>Paciente existente</strong>{' '}
-                                            · Expediente{' '}
-                                            {initialPatient.expediente_number} ·{' '}
-                                            {initialPatient.total_turns}{' '}
-                                            atenciones
-                                            {initialPatient.last_attended_at
-                                                ? ` · última ${initialPatient.last_attended_at}`
-                                                : ''}
-                                            .{' '}
-                                            <span className="text-table-header-text">
-                                                Verifica que los datos estén al
-                                                día.
-                                            </span>
-                                        </div>
-                                        <Link
-                                            href={pacientes.url()}
-                                            className="shrink-0 text-[12px] font-medium text-primary underline hover:no-underline"
-                                        >
-                                            Volver a pacientes
-                                        </Link>
-                                    </div>
-
-                                    {initialPatient.open_turns_today.length >
-                                        0 && (
-                                        <AlertBanner variant="warning">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span>
-                                                    <strong>
-                                                        Atención abierta hoy:
-                                                    </strong>{' '}
-                                                    {initialPatient.open_turns_today
-                                                        .map(
-                                                            (t) =>
-                                                                `${t.doctor_name} (${TURN_STATUS_LABELS[t.status] ?? t.status})`,
-                                                        )
-                                                        .join(', ')}
-                                                    . Puedes registrar con otro
-                                                    médico.
+                        {walkIn ? (
+                            <WalkInPersonCard
+                                name={data.walk_in_name}
+                                age={data.walk_in_age}
+                                sex={data.sex}
+                                errors={errors}
+                                onChange={(patch) =>
+                                    setData((d) => ({ ...d, ...patch }))
+                                }
+                            />
+                        ) : (
+                            <Panel
+                                title="Datos del paciente"
+                                description="Los campos con * son obligatorios."
+                                noPadding
+                            >
+                                {/* Banners */}
+                                {mode === 'existing' && initialPatient && (
+                                    <div className="flex flex-col gap-3 border-b border-divider px-5 py-4">
+                                        <div className="flex items-start gap-3 rounded-xl border border-success-border bg-accent-bg px-4 py-3 text-[13px] text-success-fg">
+                                            <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                            <div className="flex-1">
+                                                <strong>
+                                                    Paciente existente
+                                                </strong>{' '}
+                                                · Expediente{' '}
+                                                {
+                                                    initialPatient.expediente_number
+                                                }{' '}
+                                                · {initialPatient.total_turns}{' '}
+                                                atenciones
+                                                {initialPatient.last_attended_at
+                                                    ? ` · última ${initialPatient.last_attended_at}`
+                                                    : ''}
+                                                .{' '}
+                                                <span className="text-table-header-text">
+                                                    Verifica que los datos estén
+                                                    al día.
                                                 </span>
-                                                <Link
-                                                    href="/tablero"
-                                                    className="shrink-0 text-[12px] font-medium underline hover:no-underline"
-                                                >
-                                                    Ver en el tablero
-                                                </Link>
                                             </div>
-                                        </AlertBanner>
-                                    )}
-
-                                    {initialPatient.allergies && (
-                                        <div className="flex items-start gap-3 rounded-xl border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error-strong">
-                                            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                                            <p>
-                                                <strong>Alérgico(a) a:</strong>{' '}
-                                                {initialPatient.allergies}
-                                            </p>
+                                            <Link
+                                                href={pacientes.url()}
+                                                className="shrink-0 text-[12px] font-medium text-primary underline hover:no-underline"
+                                            >
+                                                Volver a pacientes
+                                            </Link>
                                         </div>
-                                    )}
 
-                                    {errors.open_turn && (
-                                        <div className="flex items-start gap-3 rounded-xl border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error-strong">
-                                            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                                            <p>{errors.open_turn}</p>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                                        {initialPatient.open_turns_today
+                                            .length > 0 && (
+                                            <AlertBanner variant="warning">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span>
+                                                        <strong>
+                                                            Atención abierta
+                                                            hoy:
+                                                        </strong>{' '}
+                                                        {initialPatient.open_turns_today
+                                                            .map(
+                                                                (t) =>
+                                                                    `${t.doctor_name} (${TURN_STATUS_LABELS[t.status] ?? t.status})`,
+                                                            )
+                                                            .join(', ')}
+                                                        . Puedes registrar con
+                                                        otro médico.
+                                                    </span>
+                                                    <Link
+                                                        href="/tablero"
+                                                        className="shrink-0 text-[12px] font-medium underline hover:no-underline"
+                                                    >
+                                                        Ver en el tablero
+                                                    </Link>
+                                                </div>
+                                            </AlertBanner>
+                                        )}
 
-                            {/* Form fields */}
-                            <div className="px-5 py-4">
-                                <div className="grid grid-cols-1 gap-x-3.5 gap-y-4 sm:grid-cols-3">
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Tipo de documento{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        <select
-                                            value={data.document_type}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'document_type',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        >
-                                            {DOC_TYPES.map((t) => (
-                                                <option
-                                                    key={t.value}
-                                                    value={t.value}
-                                                >
-                                                    {t.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        {errors.document_type && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.document_type}
-                                            </p>
+                                        {initialPatient.allergies && (
+                                            <div className="flex items-start gap-3 rounded-xl border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error-strong">
+                                                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                                                <p>
+                                                    <strong>
+                                                        Alérgico(a) a:
+                                                    </strong>{' '}
+                                                    {initialPatient.allergies}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {errors.open_turn && (
+                                            <div className="flex items-start gap-3 rounded-xl border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error-strong">
+                                                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                                                <p>{errors.open_turn}</p>
+                                            </div>
                                         )}
                                     </div>
+                                )}
 
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            No. de documento{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        {data.document_type === 'cedula' ? (
+                                {/* Form fields */}
+                                <div className="px-5 py-4">
+                                    <div className="grid grid-cols-1 gap-x-3.5 gap-y-4 sm:grid-cols-3">
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Tipo de documento{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <select
+                                                value={data.document_type}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'document_type',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            >
+                                                {DOC_TYPES.map((t) => (
+                                                    <option
+                                                        key={t.value}
+                                                        value={t.value}
+                                                    >
+                                                        {t.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {errors.document_type && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.document_type}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                No. de documento{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
+                                            {data.document_type === 'cedula' ? (
+                                                <MaskedInput
+                                                    mask="000-0000000-0"
+                                                    value={data.document_number}
+                                                    onChange={(v) =>
+                                                        setData(
+                                                            'document_number',
+                                                            v,
+                                                        )
+                                                    }
+                                                    autoComplete="off"
+                                                    data-1p-ignore
+                                                    data-lpignore="true"
+                                                    data-form-type="other"
+                                                    className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm tabular-nums outline-none focus:border-primary disabled:bg-gray-50"
+                                                />
+                                            ) : (
+                                                <input
+                                                    type="text"
+                                                    value={data.document_number}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'document_number',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        data.document_type ===
+                                                        'no_tiene'
+                                                    }
+                                                    autoComplete="off"
+                                                    data-1p-ignore
+                                                    data-lpignore="true"
+                                                    data-form-type="other"
+                                                    className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary disabled:bg-gray-50"
+                                                />
+                                            )}
+                                            {errors.document_number && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.document_number}
+                                                </p>
+                                            )}
+
+                                            {/* Duplicate patient warning */}
+                                            {mode === 'new' &&
+                                                duplicateMatch && (
+                                                    <div className="mt-2">
+                                                        <AlertBanner variant="warning">
+                                                            Ya existe un
+                                                            paciente con este
+                                                            documento:{' '}
+                                                            <strong>
+                                                                {
+                                                                    duplicateMatch.full_name
+                                                                }
+                                                            </strong>{' '}
+                                                            (
+                                                            {ageLabel(
+                                                                duplicateMatch.age,
+                                                            )}
+                                                            ).{' '}
+                                                            <Link
+                                                                href={`/pacientes?paciente=${duplicateMatch.id}`}
+                                                                className="font-medium underline hover:no-underline"
+                                                            >
+                                                                Ver ficha
+                                                            </Link>{' '}
+                                                            ·{' '}
+                                                            <Link
+                                                                href={registro.url(
+                                                                    {
+                                                                        query: {
+                                                                            paciente:
+                                                                                duplicateMatch.id,
+                                                                            tipo,
+                                                                        },
+                                                                    },
+                                                                )}
+                                                                className="font-medium underline hover:no-underline"
+                                                            >
+                                                                Crear atención
+                                                                para este
+                                                                paciente
+                                                            </Link>
+                                                        </AlertBanner>
+                                                    </div>
+                                                )}
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Fecha de nacimiento{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={data.birth_date}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'birth_date',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                max={localDateString()}
+                                                autoComplete="new-password"
+                                                data-1p-ignore
+                                                data-lpignore="true"
+                                                data-form-type="other"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            />
+                                            {errors.birth_date && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.birth_date}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="field-first-names"
+                                                className="mb-1 block text-[13px] font-medium text-text-body"
+                                            >
+                                                Nombres{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <input
+                                                id="field-first-names"
+                                                type="text"
+                                                name="patient_first_names"
+                                                value={data.first_names}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'first_names',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                autoComplete="off"
+                                                data-1p-ignore
+                                                data-lpignore="true"
+                                                data-form-type="other"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            />
+                                            {errors.first_names && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.first_names}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Apellidos{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                name="patient_last_names"
+                                                value={data.last_names}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'last_names',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                autoComplete="off"
+                                                data-1p-ignore
+                                                data-lpignore="true"
+                                                data-form-type="other"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            />
+                                            {errors.last_names && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.last_names}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Sexo{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <div className="flex gap-4 pt-1">
+                                                {['M', 'F'].map((s) => (
+                                                    <label
+                                                        key={s}
+                                                        className="flex cursor-pointer items-center gap-2 text-sm"
+                                                    >
+                                                        <input
+                                                            type="radio"
+                                                            name="sex"
+                                                            value={s}
+                                                            checked={
+                                                                data.sex === s
+                                                            }
+                                                            onChange={() =>
+                                                                setData(
+                                                                    'sex',
+                                                                    s,
+                                                                )
+                                                            }
+                                                            className="accent-primary"
+                                                        />
+                                                        {s === 'M'
+                                                            ? 'Masculino'
+                                                            : 'Femenino'}
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            {errors.sex && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.sex}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Teléfono{' '}
+                                                <span className="text-error">
+                                                    *
+                                                </span>
+                                            </label>
                                             <MaskedInput
-                                                mask="000-0000000-0"
-                                                value={data.document_number}
+                                                mask="(000) 000-0000"
+                                                value={data.phone}
+                                                onChange={(v) =>
+                                                    setData('phone', v)
+                                                }
+                                                autoComplete="new-password"
+                                                data-1p-ignore
+                                                data-lpignore="true"
+                                                data-form-type="other"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm tabular-nums outline-none focus:border-primary"
+                                            />
+                                            {errors.phone && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {errors.phone}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="sm:col-span-2">
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Dirección
+                                            </label>
+                                            <input
+                                                type="text"
+                                                name="patient_address"
+                                                value={data.address}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'address',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                autoComplete="off"
+                                                data-1p-ignore
+                                                data-lpignore="true"
+                                                data-form-type="other"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Persona de contacto
+                                            </label>
+                                            <input
+                                                type="text"
+                                                name="patient_emergency_name"
+                                                value={
+                                                    data.emergency_contact_name
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'emergency_contact_name',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                autoComplete="off"
+                                                data-1p-ignore
+                                                data-lpignore="true"
+                                                data-form-type="other"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Tel. de contacto
+                                            </label>
+                                            <MaskedInput
+                                                mask="(000) 000-0000"
+                                                name="patient_emergency_phone"
+                                                placeholder="(___) ___-____"
+                                                value={
+                                                    data.emergency_contact_phone
+                                                }
                                                 onChange={(v) =>
                                                     setData(
-                                                        'document_number',
+                                                        'emergency_contact_phone',
                                                         v,
                                                     )
                                                 }
@@ -408,350 +765,64 @@ export default function RegistroIndex({
                                                 data-1p-ignore
                                                 data-lpignore="true"
                                                 data-form-type="other"
-                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm tabular-nums outline-none focus:border-primary disabled:bg-gray-50"
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm tabular-nums outline-none focus:border-primary"
                                             />
-                                        ) : (
-                                            <input
-                                                type="text"
-                                                value={data.document_number}
+                                            {errors.emergency_contact_phone && (
+                                                <p className="mt-1 text-[12px] text-error">
+                                                    {
+                                                        errors.emergency_contact_phone
+                                                    }
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label className="mb-1 block text-[13px] font-medium text-text-body">
+                                                Tipo de sangre
+                                            </label>
+                                            <select
+                                                value={data.blood_type}
                                                 onChange={(e) =>
                                                     setData(
-                                                        'document_number',
+                                                        'blood_type',
                                                         e.target.value,
                                                     )
                                                 }
-                                                disabled={
-                                                    data.document_type ===
-                                                    'no_tiene'
-                                                }
-                                                autoComplete="off"
-                                                data-1p-ignore
-                                                data-lpignore="true"
-                                                data-form-type="other"
-                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary disabled:bg-gray-50"
-                                            />
-                                        )}
-                                        {errors.document_number && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.document_number}
-                                            </p>
-                                        )}
-
-                                        {/* Duplicate patient warning */}
-                                        {mode === 'new' && duplicateMatch && (
-                                            <div className="mt-2">
-                                                <AlertBanner variant="warning">
-                                                    Ya existe un paciente con
-                                                    este documento:{' '}
-                                                    <strong>
-                                                        {
-                                                            duplicateMatch.full_name
-                                                        }
-                                                    </strong>{' '}
-                                                    (
-                                                    {ageLabel(
-                                                        duplicateMatch.age,
-                                                    )}
-                                                    ).{' '}
-                                                    <Link
-                                                        href={`/pacientes?paciente=${duplicateMatch.id}`}
-                                                        className="font-medium underline hover:no-underline"
-                                                    >
-                                                        Ver ficha
-                                                    </Link>{' '}
-                                                    ·{' '}
-                                                    <Link
-                                                        href={registro.url({
-                                                            query: {
-                                                                paciente:
-                                                                    duplicateMatch.id,
-                                                                tipo,
-                                                            },
-                                                        })}
-                                                        className="font-medium underline hover:no-underline"
-                                                    >
-                                                        Crear atención para este
-                                                        paciente
-                                                    </Link>
-                                                </AlertBanner>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Fecha de nacimiento{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        <input
-                                            type="date"
-                                            value={data.birth_date}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'birth_date',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            max={localDateString()}
-                                            autoComplete="new-password"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        />
-                                        {errors.birth_date && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.birth_date}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label
-                                            htmlFor="field-first-names"
-                                            className="mb-1 block text-[13px] font-medium text-text-body"
-                                        >
-                                            Nombres{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        <input
-                                            id="field-first-names"
-                                            type="text"
-                                            name="patient_first_names"
-                                            value={data.first_names}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'first_names',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            autoComplete="off"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        />
-                                        {errors.first_names && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.first_names}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Apellidos{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            name="patient_last_names"
-                                            value={data.last_names}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'last_names',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            autoComplete="off"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        />
-                                        {errors.last_names && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.last_names}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Sexo{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        <div className="flex gap-4 pt-1">
-                                            {['M', 'F'].map((s) => (
-                                                <label
-                                                    key={s}
-                                                    className="flex cursor-pointer items-center gap-2 text-sm"
-                                                >
-                                                    <input
-                                                        type="radio"
-                                                        name="sex"
-                                                        value={s}
-                                                        checked={data.sex === s}
-                                                        onChange={() =>
-                                                            setData('sex', s)
-                                                        }
-                                                        className="accent-primary"
-                                                    />
-                                                    {s === 'M'
-                                                        ? 'Masculino'
-                                                        : 'Femenino'}
-                                                </label>
-                                            ))}
-                                        </div>
-                                        {errors.sex && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.sex}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Teléfono{' '}
-                                            <span className="text-error">
-                                                *
-                                            </span>
-                                        </label>
-                                        <MaskedInput
-                                            mask="(000) 000-0000"
-                                            value={data.phone}
-                                            onChange={(v) =>
-                                                setData('phone', v)
-                                            }
-                                            autoComplete="new-password"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm tabular-nums outline-none focus:border-primary"
-                                        />
-                                        {errors.phone && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.phone}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div className="sm:col-span-2">
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Dirección
-                                        </label>
-                                        <input
-                                            type="text"
-                                            name="patient_address"
-                                            value={data.address}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'address',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            autoComplete="off"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Persona de contacto
-                                        </label>
-                                        <input
-                                            type="text"
-                                            name="patient_emergency_name"
-                                            value={data.emergency_contact_name}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'emergency_contact_name',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            autoComplete="off"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Tel. de contacto
-                                        </label>
-                                        <MaskedInput
-                                            mask="(000) 000-0000"
-                                            name="patient_emergency_phone"
-                                            placeholder="(___) ___-____"
-                                            value={data.emergency_contact_phone}
-                                            onChange={(v) =>
-                                                setData(
-                                                    'emergency_contact_phone',
-                                                    v,
-                                                )
-                                            }
-                                            autoComplete="off"
-                                            data-1p-ignore
-                                            data-lpignore="true"
-                                            data-form-type="other"
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm tabular-nums outline-none focus:border-primary"
-                                        />
-                                        {errors.emergency_contact_phone && (
-                                            <p className="mt-1 text-[12px] text-error">
-                                                {errors.emergency_contact_phone}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1 block text-[13px] font-medium text-text-body">
-                                            Tipo de sangre
-                                        </label>
-                                        <select
-                                            value={data.blood_type}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'blood_type',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
-                                        >
-                                            <option value="">
-                                                — Sin registrar —
-                                            </option>
-                                            {BLOOD_TYPES.map((bt) => (
-                                                <option key={bt} value={bt}>
-                                                    {bt}
+                                                className="h-9 w-full rounded-lg border border-card-border bg-white px-3 text-sm outline-none focus:border-primary"
+                                            >
+                                                <option value="">
+                                                    — Sin registrar —
                                                 </option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                                {BLOOD_TYPES.map((bt) => (
+                                                    <option key={bt} value={bt}>
+                                                        {bt}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
 
-                                    <div className="sm:col-span-3">
-                                        <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-text-body">
-                                            <TriangleAlert className="h-3.5 w-3.5 text-error" />
-                                            Alergias
-                                        </label>
-                                        <textarea
-                                            value={data.allergies}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'allergies',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            rows={2}
-                                            placeholder="Medicamentos, alimentos u otros"
-                                            className="w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
-                                        />
+                                        <div className="sm:col-span-3">
+                                            <label className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-text-body">
+                                                <TriangleAlert className="h-3.5 w-3.5 text-error" />
+                                                Alergias
+                                            </label>
+                                            <textarea
+                                                value={data.allergies}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'allergies',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                rows={2}
+                                                placeholder="Medicamentos, alimentos u otros"
+                                                className="w-full rounded-lg border border-card-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </Panel>
+                            </Panel>
+                        )}
 
                         {/* Card 2: Nueva atención */}
                         <Panel
@@ -806,10 +877,16 @@ export default function RegistroIndex({
                                                 }
                                                 disabled={opt.disabled}
                                                 onChange={() =>
-                                                    setData(
-                                                        'attention_type',
-                                                        opt.value,
-                                                    )
+                                                    setData((d) => ({
+                                                        ...d,
+                                                        attention_type:
+                                                            opt.value,
+                                                        // Only «Solo análisis» goes without registration
+                                                        walk_in:
+                                                            opt.value ===
+                                                                'analisis' &&
+                                                            d.walk_in,
+                                                    }))
                                                 }
                                                 className="mt-0.5 accent-primary"
                                             />
@@ -953,7 +1030,7 @@ export default function RegistroIndex({
                                 >
                                     Cancelar
                                 </Link>
-                                {mode === 'new' && (
+                                {mode === 'new' && !walkIn && (
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"
@@ -1010,19 +1087,27 @@ export default function RegistroIndex({
                                 <div className="flex justify-between px-5 py-3">
                                     <dt className="text-muted">Paciente</dt>
                                     <dd className="max-w-[160px] truncate text-right font-medium text-text-heading">
-                                        {data.first_names
-                                            ? `${data.first_names} ${data.last_names}`
-                                            : '—'}
+                                        {walkIn
+                                            ? data.walk_in_name.trim() || '—'
+                                            : data.first_names
+                                              ? `${data.first_names} ${data.last_names}`
+                                              : '—'}
                                     </dd>
                                 </div>
-                                {data.birth_date && (
+                                {(walkIn
+                                    ? data.walk_in_age !== ''
+                                    : !!data.birth_date) && (
                                     <div className="flex justify-between px-5 py-3">
                                         <dt className="text-muted">Edad</dt>
                                         <dd className="font-medium text-text-heading">
-                                            {differenceInYears(
-                                                new Date(),
-                                                parseDateOnly(data.birth_date),
-                                            )}{' '}
+                                            {walkIn
+                                                ? data.walk_in_age
+                                                : differenceInYears(
+                                                      new Date(),
+                                                      parseDateOnly(
+                                                          data.birth_date,
+                                                      ),
+                                                  )}{' '}
                                             años
                                         </dd>
                                     </div>

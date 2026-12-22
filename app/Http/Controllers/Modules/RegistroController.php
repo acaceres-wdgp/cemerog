@@ -101,10 +101,20 @@ class RegistroController extends Controller
         $existingPatient = $patientId ? Patient::findOrFail($patientId) : null;
 
         // Patient data to create or update
-        $patientData = collect($validated)
-            ->except(['patient_id', 'attention_type', 'doctor_id', 'notes', 'appointment_id', 'lab_test_ids', 'imaging_study_ids', 'external_doctor', 'cubicle_id'])
-            ->filter(fn ($v) => $v !== null)
-            ->all();
+        $patientData = isset($validated['walk_in_name'])
+            // Only for this order: the name, the age as of today and the sex
+            ? [
+                'is_walk_in' => true,
+                'document_type' => 'no_tiene',
+                'first_names' => $validated['walk_in_name'],
+                'last_names' => '',
+                'birth_date' => today()->subYears((int) $validated['walk_in_age'])->toDateString(),
+                'sex' => $validated['sex'],
+            ]
+            : collect($validated)
+                ->except(['patient_id', 'attention_type', 'doctor_id', 'notes', 'appointment_id', 'lab_test_ids', 'imaging_study_ids', 'external_doctor', 'cubicle_id'])
+                ->filter(fn ($v) => $v !== null)
+                ->all();
 
         if ($validated['attention_type'] === 'emergencia') {
             /** @var User $user */
