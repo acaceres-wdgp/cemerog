@@ -5,6 +5,7 @@ import StatusBadge from '@/components/cemerog/StatusBadge';
 import { useCan } from '@/hooks/use-can';
 import { formatMoney } from '@/lib/money';
 import { ageLabel } from '@/lib/patient';
+import MedicationSaleBox from './components/MedicationSaleBox';
 import { caja, citas, lab, registro, tablero } from '@/routes';
 
 export type DashboardStats = {
@@ -44,6 +45,8 @@ type Props = {
     stats?: DashboardStats;
     latest_attentions?: LatestAttention[];
     appointments?: TodayAppointment[];
+    /** Venta de medicamentos, for whoever can sell */
+    pharmacy?: { shift_open: boolean } | null;
 };
 
 const EMPTY_STATS: DashboardStats = {
@@ -86,6 +89,7 @@ export default function InicioIndex({
     stats = EMPTY_STATS,
     latest_attentions = [],
     appointments = [],
+    pharmacy = null,
 }: Props) {
     const can = useCan();
     const trend = (value: number | null) =>
@@ -202,6 +206,10 @@ export default function InicioIndex({
                         </div>
                     )}
                 </section>
+
+                {pharmacy && (
+                    <MedicationSaleBox shiftOpen={pharmacy.shift_open} />
+                )}
 
                 {can('module.citas.access') && (
                     <section
