@@ -62,6 +62,8 @@ class RolesAndPermissionsSeeder extends Seeder
         // Gastos of any payment method and date, and their categories (the
         // rest of Gastos only records cash from their own shift, today)
         'gastos.administrar' => ['administrador'],
+        // Sell medicines at the counter from Inicio, charged in their own shift
+        'farmacia.vender' => ['administrador', 'secretaria', 'caja'],
     ];
 
     /**

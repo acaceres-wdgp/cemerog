@@ -53,6 +53,7 @@ class AdminController extends Controller
         'gastos' => 'Gastos',
         // gastos.administrar: an action, not a module
         'administrar' => 'Gastos: cualquier forma de pago, anular y categorías',
+        'vender' => 'Vender medicamentos desde Inicio',
         'almacen' => 'Almacén',
         'entrada' => 'Entrada de mercancía',
         'admin' => 'Administración',

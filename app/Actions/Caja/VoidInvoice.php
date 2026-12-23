@@ -2,6 +2,7 @@
 
 namespace App\Actions\Caja;
 
+use App\Models\InventoryItem;
 use App\Models\Invoice;
 use App\Models\ResultAccessCode;
 use App\Models\User;
@@ -12,7 +13,8 @@ class VoidInvoice
 {
     /**
      * Void an invoice with a reason. It stops counting anywhere and its
-     * account goes back to pending billing, so it can be invoiced again.
+     * account goes back to pending billing, so it can be invoiced again;
+     * a medicine sale is voided for good and its stock comes back.
      * An invoice with payments needs those payments refunded first.
      */
     public function handle(Invoice $invoice, User $user, string $reason): Invoice
@@ -37,7 +39,12 @@ class VoidInvoice
                 'void_reason' => trim($reason),
             ]);
 
-            $invoice->account()->update(['status' => 'pendiente_facturar']);
+            // A medicine sale is not billed again: its stock goes back
+            $sold = $invoice->account->charges()->where('type', 'farmacia')->get();
+            foreach ($sold as $charge) {
+                InventoryItem::whereKey($charge->source_id)->increment('stock', $charge->quantity);
+            }
+            $invoice->account()->update(['status' => $sold->isNotEmpty() ? 'anulada' : 'pendiente_facturar']);
 
             // Its results code stops working: whoever kept the voided invoice
             // (e.g. one issued to the wrong patient) no longer sees the results.

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $birth_date
  * @property bool $profile_incomplete
  * @property bool $is_walk_in Came only for analyses or imaging, with name, age and sex
- * @property string $sex
+ * @property string|null $sex Null only for a medicine sale at the counter
  * @property string|null $phone Decrypted on read; encrypted on write.
  * @property string|null $phone_hash HMAC-SHA256 of digits-only phone number.
  * @property string|null $address
