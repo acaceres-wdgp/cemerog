@@ -21,6 +21,7 @@ class InvoiceArea
         'Consulta' => ['consulta'],
         'Imágenes' => ['imagen'],
         'Laboratorio' => ['laboratorio'],
+        'Farmacia' => ['farmacia'],
     ];
 
     public const OTHER = 'Otros';

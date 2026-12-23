@@ -684,3 +684,17 @@ Al llegar un paciente se necesita registrar qué consumió ese día (consultas, 
 - No se permite para consulta ni emergencia: esas registran al paciente.
 
 **Consecuencias:** la edad es la que dijo la persona; su fecha de nacimiento es aproximada. Si un día pasa a consulta, se registra como paciente nuevo.
+
+## ADR-037: Venta de medicamentos en mostrador
+
+**Contexto:** la clínica quiere vender medicamentos del almacén a quien llegue, desde un recuadro en Inicio, sin pasar por Caja.
+
+**Decisión:**
+
+- Permiso `farmacia.vender` (administrador, secretaria, caja). Se venden solo **medicamentos** activos, con existencia, con precio y no vencidos; los insumos siguen siendo de uso interno.
+- **Se cobra en el momento**, completo, en el turno de caja abierto de quien vende (el mismo control que un cobro en Caja). Todo o nada: si no hay turno o falta existencia, no se descuenta nada.
+- La venta es una **factura del área «Farmacia»** (cargos tipo `farmacia`, con el producto como `source`), ya pagada y con su recibo, a nombre del comprador o «Venta de mostrador». El comprador es una persona sin registro (ADR-036) sin sexo ni fecha de nacimiento: `patients.sex` pasa a admitir nulo, solo para estas ventas. Siempre va aparte de la cuenta del día de un paciente.
+- **Anular** una venta (primero el recibo, luego la factura) devuelve la existencia al almacén y deja la cuenta anulada: no se vuelve a facturar.
+- En Facturas y en sus reportes la venta se filtra por el área «Farmacia».
+
+**Consecuencias:** al desplegar hay que correr `cemerog:sync-permissions`. El almacén guarda un solo lote y vencimiento por producto: se bloquea lo vencido, pero no se elige lote. Que la clínica confirme ante Salud Pública el permiso para vender medicamentos al público y las recetas que exigen algunos.

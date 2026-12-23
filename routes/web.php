@@ -28,6 +28,7 @@ use App\Http\Controllers\Modules\EntradaController;
 use App\Http\Controllers\Modules\ExpenseCategoryController;
 use App\Http\Controllers\Modules\ExpenseController;
 use App\Http\Controllers\Modules\FacturasController;
+use App\Http\Controllers\Modules\FarmaciaController;
 use App\Http\Controllers\Modules\HabsController;
 use App\Http\Controllers\Modules\ImgcatController;
 use App\Http\Controllers\Modules\ImgController;
@@ -297,6 +298,12 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
     Route::get('/cuadre-de-caja/turnos/{shift}/reporte', [CuadreController::class, 'report'])
         ->middleware('permission:module.cuadre.access')
         ->name('cuadre.report');
+
+    // Venta de medicamentos from Inicio, charged in the seller's own shift
+    Route::prefix('/farmacia')->middleware('permission:farmacia.vender')->group(function () {
+        Route::get('/productos', [FarmaciaController::class, 'products'])->name('farmacia.productos');
+        Route::post('/ventas', [FarmaciaController::class, 'sell'])->name('farmacia.ventas');
+    });
 
     // Caja › Gastos: caja records cash from its shift; categories need gastos.administrar
     Route::prefix('/gastos')->middleware('permission:module.gastos.access')->group(function () {
