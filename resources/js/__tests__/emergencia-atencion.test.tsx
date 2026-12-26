@@ -11,12 +11,15 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockPost, mockPatch, mockPoll, mockToast } = vi.hoisted(() => ({
-    mockPost: vi.fn(),
-    mockPatch: vi.fn(),
-    mockPoll: vi.fn(),
-    mockToast: vi.fn(),
-}));
+const { mockPost, mockPut, mockPatch, mockPoll, mockToast } = vi.hoisted(
+    () => ({
+        mockPost: vi.fn(),
+        mockPut: vi.fn(),
+        mockPatch: vi.fn(),
+        mockPoll: vi.fn(),
+        mockToast: vi.fn(),
+    }),
+);
 
 vi.mock('sonner', async (importOriginal) => ({
     ...(await importOriginal<typeof import('sonner')>()),
@@ -29,7 +32,13 @@ vi.mock('sonner', async (importOriginal) => ({
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    router: { post: mockPost, patch: mockPatch, get: vi.fn(), visit: vi.fn() },
+    router: {
+        post: mockPost,
+        put: mockPut,
+        patch: mockPatch,
+        get: vi.fn(),
+        visit: vi.fn(),
+    },
     usePage: () => ({
         props: { errors: {}, auth: { user: { name: 'Lic. Rosa' } } },
     }),
@@ -474,6 +483,10 @@ describe('Detalle de Emergencia', () => {
                     brought_by_patient: false,
                     stock_left: 9,
                     applied_by: 'Lic. Yaniris Cabrera',
+                    voided: false,
+                    void_reason: null,
+                    voided_by: null,
+                    can_edit: false,
                 },
             ],
         });
@@ -497,6 +510,93 @@ describe('Detalle de Emergencia', () => {
             },
             expect.anything(),
         );
+    });
+
+    const applied = (overrides = {}) => ({
+        id: 7,
+        kind: 'medicamento' as const,
+        time: '09:12',
+        description: 'Dipirona 1 g/2 ml',
+        quantity: 2,
+        route: 'IV',
+        total: 30000,
+        brought_by_patient: false,
+        stock_left: 8,
+        applied_by: 'Lic. Yaniris Cabrera',
+        voided: false,
+        void_reason: null,
+        voided_by: null,
+        can_edit: true,
+        ...overrides,
+    });
+
+    it('corrects the quantity and route of an applied medication', () => {
+        mockPut.mockClear();
+        renderShow({ applications: [applied()] });
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Corregir Dipirona 1 g/2 ml' }),
+        );
+        const dialog = screen.getByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Más' }));
+        fireEvent.change(within(dialog).getByLabelText(/Vía/), {
+            target: { value: 'IM' },
+        });
+        expect(within(dialog).getByText(/RD\$450\.00/)).toBeTruthy();
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Guardar corrección' }),
+        );
+
+        expect(mockPut).toHaveBeenCalledWith(
+            '/emergencia/4/aplicaciones/7',
+            { quantity: 3, route: 'IM' },
+            expect.anything(),
+        );
+    });
+
+    it('voids an applied medication with its reason', () => {
+        renderShow({ applications: [applied()] });
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Anular Dipirona 1 g/2 ml' }),
+        );
+        const dialog = screen.getByRole('dialog');
+        const confirm = within(dialog).getByRole('button', { name: 'Anular' });
+        expect(confirm).toHaveProperty('disabled', true);
+        fireEvent.change(within(dialog).getByLabelText(/Motivo/), {
+            target: { value: 'Paciente equivocado' },
+        });
+        fireEvent.click(confirm);
+
+        expect(mockPost).toHaveBeenCalledWith(
+            '/emergencia/4/aplicaciones/7/anular',
+            { reason: 'Paciente equivocado' },
+            expect.anything(),
+        );
+    });
+
+    it('a voided one stays listed, marked with its reason and without actions', () => {
+        renderShow({
+            applications: [
+                applied({
+                    voided: true,
+                    void_reason: 'Paciente equivocado',
+                    voided_by: 'Lic. Rosa',
+                    can_edit: false,
+                }),
+            ],
+        });
+
+        expect(screen.getByText('Anulado')).toBeTruthy();
+        expect(
+            screen.getByText('Paciente equivocado · Lic. Rosa'),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: /Corregir Dipirona/ }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /Anular Dipirona/ }),
+        ).toBeNull();
     });
 
     it('procedures are not enabled yet; analyses and imaging are ordered and listed', () => {

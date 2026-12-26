@@ -134,6 +134,7 @@ export default function EmergenciaShow({
                             catalog={catalog}
                             routes={routes}
                             active={active}
+                            manageable
                         />
                     ))}
                     <ComingSoonCard
