@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Actions\Emergencia\CorrectApplication;
 use App\Models\Admission;
 use App\Models\Emergency;
 use App\Models\EmergencyApplication;
@@ -117,7 +118,9 @@ class EmergencyPresenter
      */
     public function applications(Emergency|Admission $e): array
     {
-        return $e->applications()->with('applier')->reorder()->orderBy('applied_at')->orderBy('id')->get()
+        $account = $e->account;
+
+        return $e->applications()->with(['applier', 'voider'])->reorder()->orderBy('applied_at')->orderBy('id')->get()
             ->map(fn (EmergencyApplication $a): array => [
                 'id' => $a->id,
                 'kind' => $a->kind,
@@ -130,6 +133,10 @@ class EmergencyPresenter
                 'brought_by_patient' => $a->brought_by_patient,
                 'stock_left' => $a->stock_left,
                 'applied_by' => $a->applier->name,
+                'voided' => $a->isVoided(),
+                'void_reason' => $a->void_reason,
+                'voided_by' => $a->voider?->name,
+                'can_edit' => CorrectApplication::editable($a, $account),
             ])->values()->all();
     }
 
