@@ -274,3 +274,21 @@ test('a doctor with a patient in consultation does not admit another directly', 
 
     expect(Admission::count())->toBe(0);
 });
+
+test('several medications are applied at once on the stay', function () {
+    $admission = admitted();
+    $ceftriaxona = InventoryItem::create(['code' => 'MED-009', 'name' => 'Ceftriaxona 1 g', 'kind' => 'medicamento', 'price' => 45000, 'stock' => 10, 'min_stock' => 2]);
+    $omeprazol = InventoryItem::create(['code' => 'MED-010', 'name' => 'Omeprazol 40 mg', 'kind' => 'medicamento', 'price' => 30000, 'stock' => 10, 'min_stock' => 2]);
+
+    $this->actingAs($this->enfermera)->post("/internamiento/{$admission->id}/aplicaciones", [
+        'kind' => 'medicamento',
+        'items' => [
+            ['inventory_item_id' => $ceftriaxona->id, 'quantity' => 1, 'route' => 'IV'],
+            ['inventory_item_id' => $omeprazol->id, 'quantity' => 1, 'route' => 'IV'],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    expect(AccountCharge::where('account_id', $admission->account_id)->whereIn('description', ['Ceftriaxona 1 g', 'Omeprazol 40 mg'])->sum('total'))->toEqual(75000)
+        ->and($ceftriaxona->fresh()->stock)->toBe(9)
+        ->and($omeprazol->fresh()->stock)->toBe(9);
+});

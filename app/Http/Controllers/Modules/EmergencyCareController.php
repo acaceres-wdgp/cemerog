@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Modules;
 use App\Actions\Emergencia\ApplyToEmergency;
 use App\Actions\Emergencia\DischargeEmergency;
 use App\Actions\Emergencia\EnsureEmergencyActive;
+use App\Actions\Emergencia\RecordApplication;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DischargeEmergencyRequest;
 use App\Http\Requests\EmergencyApplicationRequest;
@@ -84,23 +85,10 @@ class EmergencyCareController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $data = $request->validated();
-        $kind = (string) $data['kind'];
-        $brought = $kind === 'medicamento' && $request->boolean('brought_by_patient');
+        $kind = (string) $request->validated('kind');
+        $applications = $action->handle($emergency, $user, $kind, $request->entries());
 
-        $application = $action->handle(
-            $emergency,
-            $user,
-            $kind,
-            $brought ? null : (int) $data['inventory_item_id'],
-            $brought ? (string) $data['description'] : null,
-            (int) $data['quantity'],
-            $kind === 'medicamento' ? ($data['route'] ?? null) : null,
-        );
-
-        Toast::success($brought
-            ? "{$application->description} registrado (traído por el paciente, sin cargo)."
-            : "{$application->description} × {$application->quantity} aplicado y cargado a la cuenta.");
+        Toast::success(RecordApplication::message($applications, $kind));
 
         return back();
     }
