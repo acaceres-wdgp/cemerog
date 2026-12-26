@@ -49,6 +49,11 @@ export type Application = {
     brought_by_patient: boolean;
     stock_left: number | null;
     applied_by: string;
+    voided: boolean;
+    void_reason: string | null;
+    voided_by: string | null;
+    /** Not voided and the account not invoiced yet */
+    can_edit: boolean;
 };
 
 export type CatalogItem = {
