@@ -1,14 +1,18 @@
 import React, { FormEvent, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import { Minus, Plus, Search } from 'lucide-react';
+import { Check, Minus, Plus, Search } from 'lucide-react';
 import FormDialog from '@/components/cemerog/FormDialog';
 import FormField from '@/components/cemerog/FormField';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import emergenciaRoutes from '@/routes/emergencia';
 import type { ApplicationKind, CatalogItem } from '../../types';
+import SelectedApplication, { type Selection } from './SelectedApplication';
 
-/** Aplicar medicamento / Registrar insumo, from the catalog */
+/**
+ * Aplicar medicamentos / Registrar insumos: one or several of the catalog,
+ * each with its quantity and route, or one brought by the patient.
+ */
 export default function ApplyDialog({
     emergencyId,
     kind,
@@ -26,9 +30,12 @@ export default function ApplyDialog({
     url?: string;
 }) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const itemErrors = Object.entries(errors)
+        .filter(([key]) => key === 'items' || key.startsWith('items.'))
+        .map(([, message]) => message);
     const isMed = kind === 'medicamento';
     const [query, setQuery] = useState('');
-    const [itemId, setItemId] = useState<number | null>(null);
+    const [selected, setSelected] = useState<Selection[]>([]);
     const [brought, setBrought] = useState(false);
     const [description, setDescription] = useState('');
     const [quantity, setQuantity] = useState(1);
@@ -44,8 +51,20 @@ export default function ApplyDialog({
                     q === '' || `${i.code} ${i.name}`.toLowerCase().includes(q),
             );
     }, [catalog, kind, query]);
-    const item = catalog.find((i) => i.id === itemId) ?? null;
-    const canSubmit = brought ? description.trim() !== '' : item !== null;
+    const isSelected = (id: number) => selected.some((l) => l.item.id === id);
+    const toggle = (item: CatalogItem) =>
+        setSelected((lines) =>
+            lines.some((l) => l.item.id === item.id)
+                ? lines.filter((l) => l.item.id !== item.id)
+                : [...lines, { item, quantity: 1, route: routes[0] ?? '' }],
+        );
+    const update = (line: Selection) =>
+        setSelected((lines) =>
+            lines.map((l) => (l.item.id === line.item.id ? line : l)),
+        );
+    const total = selected.reduce((t, l) => t + l.item.price * l.quantity, 0);
+    const canSubmit = brought ? description.trim() !== '' : selected.length > 0;
+    const noun = isMed ? 'medicamento' : 'insumo';
 
     const submit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -53,17 +72,22 @@ export default function ApplyDialog({
         setIsLoading(true);
         router.post(
             url ?? emergenciaRoutes.applications.store.url(emergencyId),
-            {
-                kind,
-                quantity,
-                ...(isMed ? { route } : {}),
-                ...(brought
-                    ? {
-                          brought_by_patient: true,
-                          description: description.trim(),
-                      }
-                    : { inventory_item_id: itemId }),
-            },
+            brought
+                ? {
+                      kind,
+                      quantity,
+                      route,
+                      brought_by_patient: true,
+                      description: description.trim(),
+                  }
+                : {
+                      kind,
+                      items: selected.map((l) => ({
+                          inventory_item_id: l.item.id,
+                          quantity: l.quantity,
+                          ...(isMed ? { route: l.route } : {}),
+                      })),
+                  },
             {
                 preserveScroll: true,
                 onSuccess: onClose,
@@ -76,13 +100,13 @@ export default function ApplyDialog({
         <FormDialog
             open
             onOpenChange={(open) => !open && onClose()}
-            title={isMed ? 'Aplicar medicamento' : 'Registrar insumo'}
+            title={isMed ? 'Aplicar medicamentos' : 'Registrar insumos'}
             description={
                 isMed
-                    ? 'Del almacén se descuenta y se carga a la cuenta.'
-                    : 'Algodón, alcohol, gasa… Se descuenta del almacén y se carga a la cuenta.'
+                    ? 'Marca uno o varios. Del almacén se descuentan y se cargan a la cuenta.'
+                    : 'Algodón, alcohol, gasa… Marca uno o varios: se descuentan del almacén y se cargan a la cuenta.'
             }
-            submitLabel={isMed ? 'Registrar aplicación' : 'Registrar insumo'}
+            submitLabel={submitLabel(isMed, brought ? 1 : selected.length)}
             onSubmit={submit}
             isLoading={isLoading}
             submitDisabled={!canSubmit}
@@ -127,7 +151,8 @@ export default function ApplyDialog({
                             />
                         </label>
                         <div
-                            role="radiogroup"
+                            role="group"
+                            aria-label="Artículos del almacén"
                             className="max-h-[220px] overflow-y-auto rounded-[10px] border border-card-border"
                         >
                             {items.length === 0 && (
@@ -139,16 +164,29 @@ export default function ApplyDialog({
                                 <button
                                     key={i.id}
                                     type="button"
-                                    role="radio"
-                                    aria-checked={itemId === i.id}
-                                    onClick={() => setItemId(i.id)}
+                                    role="checkbox"
+                                    aria-checked={isSelected(i.id)}
+                                    onClick={() => toggle(i)}
                                     className={cn(
                                         'flex w-full cursor-pointer items-center gap-3 border-b border-divider px-3 py-2 text-left last:border-b-0',
-                                        itemId === i.id
+                                        isSelected(i.id)
                                             ? 'bg-accent-bg'
                                             : 'bg-white hover:bg-list-row-bg',
                                     )}
                                 >
+                                    <span
+                                        aria-hidden
+                                        className={cn(
+                                            'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
+                                            isSelected(i.id)
+                                                ? 'border-primary bg-primary text-white'
+                                                : 'border-input-border bg-white',
+                                        )}
+                                    >
+                                        {isSelected(i.id) && (
+                                            <Check className="h-3 w-3" />
+                                        )}
+                                    </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block font-medium text-text-heading">
                                             {i.name}
@@ -168,67 +206,117 @@ export default function ApplyDialog({
                                 </button>
                             ))}
                         </div>
-                        {errors.inventory_item_id && (
-                            <span className="text-xs text-error">
-                                {errors.inventory_item_id}
+                        {itemErrors.map((message) => (
+                            <span key={message} className="text-xs text-error">
+                                {message}
                             </span>
+                        ))}
+                        {selected.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                <span className="text-[14px] font-medium text-text-heading">
+                                    {selected.length} {noun}
+                                    {selected.length === 1
+                                        ? ' seleccionado'
+                                        : 's seleccionados'}
+                                </span>
+                                <ul className="m-0 list-none rounded-[10px] border border-card-border p-0">
+                                    {selected.map((line) => (
+                                        <SelectedApplication
+                                            key={line.item.id}
+                                            line={line}
+                                            routes={isMed ? routes : []}
+                                            onChange={update}
+                                            onRemove={() => toggle(line.item)}
+                                        />
+                                    ))}
+                                </ul>
+                                <p className="m-0 rounded-[10px] bg-accent-bg px-3 py-2 text-[13px] text-accent-fg">
+                                    Cargo a la cuenta:{' '}
+                                    <strong>{formatMoney(total)}</strong>.
+                                </p>
+                            </div>
                         )}
                     </div>
                 )}
-                <div className="flex flex-wrap items-end gap-4">
-                    <div className="flex flex-col gap-1">
-                        <span className="text-[14px] font-medium text-text-heading">
-                            Cantidad
-                        </span>
-                        <div className="flex h-9 items-center rounded-[10px] border border-input-border">
-                            <button
-                                type="button"
-                                aria-label="Menos"
-                                onClick={() =>
-                                    setQuantity((q) => Math.max(1, q - 1))
-                                }
-                                className="h-full cursor-pointer px-2 text-text-secondary"
-                            >
-                                <Minus className="h-4 w-4" />
-                            </button>
-                            <span className="w-8 text-center font-semibold tabular-nums">
-                                {quantity}
-                            </span>
-                            <button
-                                type="button"
-                                aria-label="Más"
-                                onClick={() => setQuantity((q) => q + 1)}
-                                className="h-full cursor-pointer px-2 text-text-secondary"
-                            >
-                                <Plus className="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
-                    {isMed && (
-                        <FormField
-                            as="select"
-                            name="route"
-                            label="Vía"
-                            value={route}
-                            onChange={(e) => setRoute(e.target.value)}
-                            className="w-[160px]"
-                        >
-                            {routes.map((r) => (
-                                <option key={r} value={r}>
-                                    {r}
-                                </option>
-                            ))}
-                        </FormField>
-                    )}
-                </div>
-                {item && !brought && (
-                    <p className="m-0 rounded-[10px] bg-accent-bg px-3 py-2 text-[13px] text-accent-fg">
-                        Se descontarán <strong>{quantity}</strong> del almacén
-                        (quedan {item.stock - quantity}). Cargo a la cuenta:{' '}
-                        <strong>{formatMoney(item.price * quantity)}</strong>.
-                    </p>
+                {brought && (
+                    <BroughtFields
+                        quantity={quantity}
+                        onQuantity={setQuantity}
+                        route={route}
+                        onRoute={setRoute}
+                        routes={routes}
+                    />
                 )}
             </div>
         </FormDialog>
+    );
+}
+
+const submitLabel = (isMed: boolean, count: number) => {
+    if (!isMed)
+        return count > 1 ? `Registrar ${count} insumos` : 'Registrar insumo';
+
+    return count > 1
+        ? `Registrar ${count} aplicaciones`
+        : 'Registrar aplicación';
+};
+
+/** Quantity and route of the medicine brought by the patient */
+function BroughtFields({
+    quantity,
+    onQuantity,
+    route,
+    onRoute,
+    routes,
+}: {
+    quantity: number;
+    onQuantity: (q: number) => void;
+    route: string;
+    onRoute: (r: string) => void;
+    routes: string[];
+}) {
+    return (
+        <div className="flex flex-wrap items-end gap-4">
+            <div className="flex flex-col gap-1">
+                <span className="text-[14px] font-medium text-text-heading">
+                    Cantidad
+                </span>
+                <div className="flex h-9 items-center rounded-[10px] border border-input-border">
+                    <button
+                        type="button"
+                        aria-label="Menos"
+                        onClick={() => onQuantity(Math.max(1, quantity - 1))}
+                        className="h-full cursor-pointer px-2 text-text-secondary"
+                    >
+                        <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="w-8 text-center font-semibold tabular-nums">
+                        {quantity}
+                    </span>
+                    <button
+                        type="button"
+                        aria-label="Más"
+                        onClick={() => onQuantity(quantity + 1)}
+                        className="h-full cursor-pointer px-2 text-text-secondary"
+                    >
+                        <Plus className="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
+            <FormField
+                as="select"
+                name="route"
+                label="Vía"
+                value={route}
+                onChange={(e) => onRoute(e.target.value)}
+                className="w-[160px]"
+            >
+                {routes.map((r) => (
+                    <option key={r} value={r}>
+                        {r}
+                    </option>
+                ))}
+            </FormField>
+        </div>
     );
 }

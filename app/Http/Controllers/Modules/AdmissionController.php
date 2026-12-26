@@ -64,24 +64,11 @@ class AdmissionController extends Controller
         $this->ensureActive($admission);
         /** @var User $user */
         $user = $request->user();
-        $data = $request->validated();
-        $kind = (string) $data['kind'];
-        $brought = $kind === 'medicamento' && $request->boolean('brought_by_patient');
+        $kind = (string) $request->validated('kind');
 
-        $application = DB::transaction(fn () => $record->handle(
-            ['admission_id' => $admission->id],
-            $admission->account_id,
-            $user,
-            $kind,
-            $brought ? null : (int) $data['inventory_item_id'],
-            $brought ? (string) $data['description'] : null,
-            (int) $data['quantity'],
-            $kind === 'medicamento' ? ($data['route'] ?? null) : null,
-        ));
+        $applications = DB::transaction(fn () => $record->many(['admission_id' => $admission->id], $admission->account_id, $user, $kind, $request->entries()));
 
-        Toast::success($brought
-            ? "{$application->description} registrado (traído por el paciente, sin cargo)."
-            : "{$application->description} × {$application->quantity} aplicado y cargado a la cuenta.");
+        Toast::success(RecordApplication::message($applications, $kind));
 
         return back();
     }

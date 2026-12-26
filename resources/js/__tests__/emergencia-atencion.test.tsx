@@ -81,6 +81,15 @@ const catalog = [
         stock: 10,
     },
     {
+        id: 3,
+        code: 'MED-002',
+        name: 'Ranitidina 50 mg',
+        presentation: 'Ampolla',
+        kind: 'medicamento' as const,
+        price: 12000,
+        stock: 5,
+    },
+    {
         id: 2,
         code: 'INS-001',
         name: 'Gasa estéril 4x4',
@@ -322,13 +331,18 @@ describe('Detalle de Emergencia', () => {
         const dialog = screen.getByRole('dialog');
         expect(within(dialog).queryByText('Gasa estéril 4x4')).toBeNull();
         fireEvent.click(
-            within(dialog).getByRole('radio', { name: /Dipirona/ }),
+            within(dialog).getByRole('checkbox', { name: /Dipirona/ }),
         );
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Más' }));
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'Más: Dipirona 1 g/2 ml',
+            }),
+        );
         expect(within(dialog).getByText('RD$300.00')).toBeTruthy();
-        fireEvent.change(within(dialog).getByLabelText(/Vía/), {
-            target: { value: 'IM' },
-        });
+        fireEvent.change(
+            within(dialog).getByLabelText('Vía de Dipirona 1 g/2 ml'),
+            { target: { value: 'IM' } },
+        );
         fireEvent.click(
             within(dialog).getByRole('button', {
                 name: 'Registrar aplicación',
@@ -339,9 +353,80 @@ describe('Detalle de Emergencia', () => {
             '/emergencia/4/aplicaciones',
             {
                 kind: 'medicamento',
-                quantity: 2,
-                route: 'IM',
-                inventory_item_id: 1,
+                items: [{ inventory_item_id: 1, quantity: 2, route: 'IM' }],
+            },
+            expect.anything(),
+        );
+    });
+
+    it('applies several medications at once, each with its quantity and route', () => {
+        renderShow();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+        const dialog = screen.getByRole('dialog');
+        fireEvent.click(
+            within(dialog).getByRole('checkbox', { name: /Dipirona/ }),
+        );
+        // The search narrows the list; what is selected stays
+        fireEvent.change(within(dialog).getByLabelText('Buscar en almacén'), {
+            target: { value: 'rani' },
+        });
+        expect(
+            within(dialog).queryByRole('checkbox', { name: /Dipirona/ }),
+        ).toBeNull();
+        fireEvent.click(
+            within(dialog).getByRole('checkbox', { name: /Ranitidina/ }),
+        );
+        fireEvent.change(
+            within(dialog).getByLabelText('Vía de Ranitidina 50 mg'),
+            { target: { value: 'VO' } },
+        );
+        expect(
+            within(dialog).getByText('2 medicamentos seleccionados'),
+        ).toBeTruthy();
+        expect(within(dialog).getByText('RD$270.00')).toBeTruthy();
+
+        // Removing one from the selection
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'Quitar Dipirona 1 g/2 ml',
+            }),
+        );
+        expect(
+            within(dialog).getByText('1 medicamento seleccionado'),
+        ).toBeTruthy();
+        fireEvent.click(
+            within(dialog).getByRole('checkbox', { name: /Ranitidina/ }),
+        );
+        expect(
+            within(dialog).getByRole('button', {
+                name: 'Registrar aplicación',
+            }),
+        ).toHaveProperty('disabled', true);
+
+        fireEvent.change(within(dialog).getByLabelText('Buscar en almacén'), {
+            target: { value: '' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('checkbox', { name: /Dipirona/ }),
+        );
+        fireEvent.click(
+            within(dialog).getByRole('checkbox', { name: /Ranitidina/ }),
+        );
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'Registrar 2 aplicaciones',
+            }),
+        );
+
+        expect(mockPost).toHaveBeenCalledWith(
+            '/emergencia/4/aplicaciones',
+            {
+                kind: 'medicamento',
+                items: [
+                    { inventory_item_id: 1, quantity: 1, route: 'IV' },
+                    { inventory_item_id: 3, quantity: 1, route: 'IV' },
+                ],
             },
             expect.anything(),
         );
@@ -399,14 +484,17 @@ describe('Detalle de Emergencia', () => {
         );
         const dialog = screen.getByRole('dialog');
         expect(within(dialog).queryByLabelText(/Vía/)).toBeNull();
-        fireEvent.click(within(dialog).getByRole('radio', { name: /Gasa/ }));
+        fireEvent.click(within(dialog).getByRole('checkbox', { name: /Gasa/ }));
         fireEvent.click(
             within(dialog).getByRole('button', { name: 'Registrar insumo' }),
         );
 
         expect(mockPost).toHaveBeenCalledWith(
             '/emergencia/4/aplicaciones',
-            { kind: 'insumo', quantity: 1, inventory_item_id: 2 },
+            {
+                kind: 'insumo',
+                items: [{ inventory_item_id: 2, quantity: 1 }],
+            },
             expect.anything(),
         );
     });
