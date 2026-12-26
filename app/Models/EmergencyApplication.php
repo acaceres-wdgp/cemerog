@@ -23,13 +23,20 @@ use Illuminate\Support\Carbon;
  * @property int|null $stock_left
  * @property Carbon $applied_at
  * @property int $applied_by
+ * @property Carbon|null $voided_at
+ * @property int|null $voided_by
+ * @property string|null $void_reason
  * @property-read User $applier
+ * @property-read User|null $voider
+ * @property-read Emergency|null $emergency
+ * @property-read Admission|null $admission
  */
 class EmergencyApplication extends Model
 {
     protected $fillable = [
         'emergency_id', 'admission_id', 'kind', 'inventory_item_id', 'description', 'quantity', 'route',
         'unit_price', 'total', 'brought_by_patient', 'stock_left', 'applied_at', 'applied_by',
+        'voided_at', 'voided_by', 'void_reason',
     ];
 
     protected function casts(): array
@@ -41,6 +48,7 @@ class EmergencyApplication extends Model
             'brought_by_patient' => 'boolean',
             'stock_left' => 'integer',
             'applied_at' => 'datetime',
+            'voided_at' => 'datetime',
         ];
     }
 
@@ -48,5 +56,37 @@ class EmergencyApplication extends Model
     public function applier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'applied_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /** @return BelongsTo<Emergency, $this> */
+    public function emergency(): BelongsTo
+    {
+        return $this->belongsTo(Emergency::class);
+    }
+
+    /** @return BelongsTo<Admission, $this> */
+    public function admission(): BelongsTo
+    {
+        return $this->belongsTo(Admission::class);
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->voided_at !== null;
+    }
+
+    /** The account of the emergency or stay it was applied in */
+    public function account(): Account
+    {
+        /** @var Emergency|Admission $owner */
+        $owner = $this->emergency ?? $this->admission;
+
+        return $owner->account;
     }
 }

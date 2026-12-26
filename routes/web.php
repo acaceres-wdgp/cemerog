@@ -21,6 +21,7 @@ use App\Http\Controllers\Modules\CuadreController;
 use App\Http\Controllers\Modules\CxcController;
 use App\Http\Controllers\Modules\DoctoresController;
 use App\Http\Controllers\Modules\EmergenciaController;
+use App\Http\Controllers\Modules\EmergencyApplicationController;
 use App\Http\Controllers\Modules\EmergencyCareController;
 use App\Http\Controllers\Modules\EmergencyConfigController;
 use App\Http\Controllers\Modules\EmergencyInstructionController;
@@ -184,6 +185,8 @@ Route::middleware(['auth', 'ensure.password.changed'])->group(function () {
         Route::post('/{emergency}/signos-vitales', [EmergencyCareController::class, 'storeVitals'])->name('emergencia.vitals.store');
         Route::post('/{emergency}/instrucciones', [EmergencyInstructionController::class, 'store'])->name('emergencia.instructions.store');
         Route::post('/{emergency}/aplicaciones', [EmergencyCareController::class, 'storeApplication'])->name('emergencia.applications.store');
+        Route::put('/{emergency}/aplicaciones/{application}', [EmergencyApplicationController::class, 'update'])->scopeBindings()->name('emergencia.applications.update');
+        Route::post('/{emergency}/aplicaciones/{application}/anular', [EmergencyApplicationController::class, 'void'])->scopeBindings()->name('emergencia.applications.void');
         Route::post('/{emergency}/alta', [EmergencyCareController::class, 'discharge'])->name('emergencia.discharge');
         Route::post('/{emergency}/estudios', [StudyOrderController::class, 'storeFromEmergency'])->name('emergencia.estudios.store');
         Route::patch('/{emergency}/cubiculo', [EmergencyCareController::class, 'moveCubicle'])->name('emergencia.cubicle');
